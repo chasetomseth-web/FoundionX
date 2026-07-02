@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthFromRequest, unauthorizedResponse } from "@/lib/auth";
-import { getDomainStatus, getDomainConfig } from "@/lib/vercel";
+import { getDomainStatus, getDnsInstructions } from "@/lib/cloudflare";
 
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -22,32 +22,20 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   let errorMessage: string | null = null;
 
   try {
-    const [statusData, configData] = await Promise.all([
-      getDomainStatus(domain.hostname),
-      getDomainConfig(domain.hostname),
-    ]);
+    const statusData = await getDomainStatus(domain.hostname);
 
-    if (statusData.verified === true) {
+    if (statusData.skipped) {
+      verificationState = "pending";
+    } else if (statusData.result && statusData.result.length > 0) {
       verificationState = "verified";
-    } else if (statusData.verified === false) {
-      verificationState = "failed";
     } else {
       verificationState = "pending";
     }
 
-    if (configData.ssl?.status === "ready") {
+    if (verificationState === "verified") {
       sslState = "ready";
-    } else if (configData.ssl?.status === "pending") {
+    } else {
       sslState = "pending";
-      // When Cloudflare proxy (orange cloud) is active, Cloudflare terminates SSL at the edge
-      // and Vercel's SSL status will show "pending" indefinitely. This is expected behavior,
-      // not an error — the domain still routes traffic correctly through Cloudflare to Vercel.
-      if (verificationState === "verified") {
-        errorMessage = "Cloudflare proxy detected — SSL pending is expected and not an error";
-      }
-    } else if (configData.ssl?.status === "error") {
-      sslState = "error";
-      errorMessage = configData.ssl?.message ?? null;
     }
   } catch (err) {
     verificationState = "error";

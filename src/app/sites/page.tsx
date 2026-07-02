@@ -272,7 +272,7 @@ function ConfirmDelete({ siteName, domainCount, onConfirm, onClose, isLoading }:
             <p className="text-sm font-medium">Are you sure you want to delete <strong>{siteName}</strong>?</p>
             {domainCount > 0 && (
               <p className="text-sm text-muted-foreground mt-1">
-                This site has {domainCount} connected domain(s). All domains will also be removed from Vercel.
+                This site has {domainCount} connected domain(s). All domains will also be removed from Cloudflare.
               </p>
             )}
           </div>
@@ -363,7 +363,7 @@ function DomainManager({ siteId, domains, onClose }: {
   };
 
   const handleRemove = (id: string) => {
-    if (confirm('Remove this domain? It will be removed from Vercel and this local record will be deleted.')) {
+    if (confirm('Remove this domain? It will be removed from Cloudflare DNS and this local record will be deleted.')) {
       removeDomain.mutate(id);
     }
   };

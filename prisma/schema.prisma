@@ -96,7 +96,7 @@ model Domain {
   organizationId    String
   siteId            String
   hostname          String    @unique
-  vercelDomainId    String?
+  cloudflareRecordId String?
   verificationState String    @default("pending")
   sslState          String    @default("pending")
   verificationTxt   String?

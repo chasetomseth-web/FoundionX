@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthFromRequest, unauthorizedResponse } from "@/lib/auth";
-import { removeDomainFromVercel } from "@/lib/vercel";
+import { removeDomainFromCloudflare } from "@/lib/cloudflare";
 
 export const runtime = 'nodejs';
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
@@ -18,9 +18,9 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 
   try {
-    await removeDomainFromVercel(domain.hostname);
+    await removeDomainFromCloudflare(domain.hostname, domain.cloudflareRecordId ?? undefined);
   } catch (err) {
-    console.error(`[domains/${params.id}] Vercel removal failed, proceeding with local delete:`, err);
+    console.error(`[domains/${params.id}] Cloudflare removal failed, proceeding with local delete:`, err);
   }
 
   await prisma.domain.delete({ where: { id: params.id } });

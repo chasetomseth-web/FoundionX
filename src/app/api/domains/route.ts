@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthFromRequest, unauthorizedResponse } from "@/lib/auth";
-import { addDomainToVercel } from "@/lib/vercel";
+import { addDomainToCloudflare } from "@/lib/cloudflare";
 
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {
@@ -54,26 +54,28 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    let vercelData: { id?: string; verification?: { txt?: string } } = {};
+    let cfData: { id?: string; result?: Array<{ id: string }> } = {};
     try {
-      vercelData = (await addDomainToVercel(normalized)) as typeof vercelData;
+      const result = await addDomainToCloudflare(normalized);
+      cfData = result as typeof cfData;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to add domain to Vercel";
+      const message = err instanceof Error ? err.message : "Failed to add domain to Cloudflare";
       const friendly = message.includes("authorized")
-        ? "Couldn't connect to Vercel right now. Try again shortly."
+        ? "Couldn't connect to Cloudflare right now. Try again shortly."
         : message.includes("not found")
-        ? "Vercel project not found. Check your project configuration."
-        : "Domain registration with Vercel failed. Please try again.";
+        ? "Cloudflare zone not found. Check your zone configuration."
+        : "Domain registration with Cloudflare failed. Please try again.";
       return NextResponse.json({ error: friendly }, { status: 502 });
     }
+
+    const recordId = cfData?.result?.[0]?.id || cfData?.id;
 
     const domain = await prisma.domain.create({
       data: {
         organizationId: session.organizationId,
         siteId,
         hostname: normalized,
-        vercelDomainId: vercelData?.id,
-        verificationTxt: vercelData?.verification?.txt ?? null,
+        cloudflareRecordId: recordId,
       },
       include: { site: true },
     });

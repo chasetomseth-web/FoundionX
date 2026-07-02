@@ -44,8 +44,6 @@ export async function middleware(req: NextRequest) {
   const hostname = (req.headers.get("host") || "").split(":")[0];
   const isDashboardDomain =
     hostname === "localhost" ||
-    hostname.includes("vercel.app") ||
-    hostname === "merchant-os-seven.vercel.app" ||
     hostname === "wiastro.com" ||
     hostname === "www.wiastro.com";
 

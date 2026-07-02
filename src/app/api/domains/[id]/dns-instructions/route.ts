@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthFromRequest, unauthorizedResponse } from "@/lib/auth";
-import { getDomainConfig } from "@/lib/vercel";
+import { getDnsInstructions } from "@/lib/cloudflare";
 
 export const runtime = 'nodejs';
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
   }
 
   try {
-    const dnsInstructions = await getDomainConfig(domain.hostname);
+    const dnsInstructions = getDnsInstructions(domain.hostname);
 
     return NextResponse.json({
       dnsInstructions,
