@@ -6,8 +6,7 @@
     "dev": "next dev -p 4028",
     "seed-demo": "node scripts/seed-demo-runner.cjs",
     "seed-demo:prod": "node scripts/seed-demo-runner.cjs",
-    "build": "prisma generate && next build && opennextjs-cloudflare build",
-    "start": "next dev -p 4028",
+    "build": "opennextjs-cloudflare build",
     "lint": "next lint",
     "lint:fix": "next lint --fix",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,md,json}\"",
@@ -41,7 +40,6 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
-    "@netlify/plugin-nextjs": "^5.11.1",
     "@opennextjs/cloudflare": "^1.20.1",
     "@tanstack/react-query-devtools": "^5.100.13",
     "@types/bcryptjs": "^2.4.6",

@@ -53,10 +53,10 @@ docker run -d --name merchantos-worker merchantos-worker
 
 ### Docker Compose
 
-The worker is included in `docker-compose.prod.yml`:
+The worker is included in `docker-compose.yml`:
 
 ```bash
-docker-compose -f docker-compose.prod.yml up -d worker
+docker compose up -d worker
 ```
 
 ### Process Manager (PM2)

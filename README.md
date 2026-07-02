@@ -52,10 +52,32 @@ prisma/
 ## 📦 Available Scripts
 
 - `npm run dev` — Start development server on port 4028
-- `npm run build` — Build for production
-- `npm run serve` — Start production server
+- `npm run build` — Build for Cloudflare Workers (Next.js + OpenNext)
+- `npm run serve` — Start production server (for local testing)
 - `npm run lint` — Run ESLint
 - `npm run lint:fix` — Auto-fix ESLint issues
 - `npm run format` — Format with Prettier
 - `npm run type-check` — TypeScript check
+
+## ☁️ Cloudflare Deployment
+
+This project deploys to Cloudflare Workers via OpenNext:
+
+1. Build: `npm run build` (delegates to `opennextjs-cloudflare build`, which runs `prisma generate && next build` internally)
+2. Deploy: Use the `cloudflare/wrangler-action` in GitHub Actions or run `wrangler deploy`
+
+### Required Environment Variables (Cloudflare Pages)
+
+Set these in your Cloudflare Pages project settings:
+
+- `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase anon key
+- `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` — Stripe publishable key
+- `NEXT_PUBLIC_SITE_URL` — `https://wiastro.com`
+- `DATABASE_URL` — PostgreSQL connection string
+- `STRIPE_SECRET_KEY` — Stripe secret key
+- `STRIPE_WEBHOOK_SECRET` — Stripe webhook secret
+- `RESEND_API_KEY` — Resend API key
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token (for DNS management)
+- `CLOUDFLARE_ZONE_ID` — Cloudflare zone ID
 

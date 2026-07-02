@@ -15,7 +15,7 @@ Complete this checklist before launching MerchantOS to production.
 - [ ] Set `NEXT_PUBLIC_SITE_URL` to actual production domain (e.g., `https://yourdomain.com`)
 - [ ] Configure `BREVO_API_KEY` for marketing emails (if using)
 - [ ] Set `SHIPPO_API_KEY` or `EASYPOST_API_KEY` for shipping labels (if using)
-- [ ] Verify all environment variables in Vercel/deployment platform dashboard
+- [ ] Verify all environment variables in Cloudflare Workers Dashboard
 
 ### 2. Database Setup
 
@@ -33,7 +33,7 @@ Complete this checklist before launching MerchantOS to production.
 
 ### 2.2. Cron Jobs Required
 
-Set up the following cron jobs (configured in `vercel.json`):
+Set up the following cron triggers in Cloudflare Workers Dashboard or `wrangler.jsonc`:
 
 - [ ] `GET /api/cron/abandoned-carts` — every 15 minutes
 - [ ] `GET /api/cron/billing-reminders` — daily at 9am UTC
@@ -92,20 +92,19 @@ Set up the following cron jobs (configured in `vercel.json`):
 
 ## ✅ Deployment
 
-### 1. Deploy to Vercel (or your platform)
+### 1. Deploy to Cloudflare Workers
 
 ```bash
-# Install Vercel CLI
-npm i -g vercel
+# Build for Cloudflare
+npm run build
 
 # Deploy
-vercel --prod
+npx wrangler deploy
 ```
 
 - [ ] Build completes without errors
-- [ ] All environment variables set in Vercel dashboard
-- [ ] Custom domain configured and SSL enabled
-- [ ] Edge Functions enabled (if using)
+- [ ] All environment variables set in Cloudflare Workers Dashboard
+- [ ] Custom domain configured and SSL enabled (Cloudflare DNS)
 
 ### 2. Post-Deployment Verification
 
@@ -150,7 +149,7 @@ vercel --prod
 - [ ] Set up error tracking (Sentry, LogRocket, etc.)
 - [ ] Configure uptime monitoring (UptimeRobot, Pingdom)
 - [ ] Set up `/api/health` endpoint monitoring
-- [ ] Monitor Vercel deployment logs
+- [ ] Monitor Cloudflare Workers logs (Dashboard or `wrangler tail`)
 - [ ] Watch for webhook delivery failures in Stripe dashboard
 
 ### 2. Performance
@@ -191,8 +190,8 @@ vercel --prod
 If critical issues arise:
 
 ```bash
-# Revert to previous deployment
-vercel rollback
+# Revert to previous Cloudflare Workers deployment
+npx wrangler rollback
 
 # Or switch Stripe back to test mode
 # Update env vars and redeploy
@@ -201,7 +200,7 @@ vercel rollback
 ## 📞 Support Resources
 
 - **Stripe Support**: https://support.stripe.com
-- **Vercel Support**: https://vercel.com/support
+- **Cloudflare Workers Docs**: https://developers.cloudflare.com/workers/
 - **Supabase Support**: https://supabase.com/support
 - **Documentation**: See `/README.md`, `/WORKER_SETUP.md`
 

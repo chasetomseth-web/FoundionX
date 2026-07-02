@@ -106,18 +106,11 @@ Set up a cron job to call `/api/jobs` every minute:
 * * * * * curl -X POST https://your-domain.com/api/jobs?batch=20
 ```
 
-**Vercel Cron (if deploying to Vercel):**
-Add to `vercel.json`:
-```json
-{
-  "crons": [
-    {
-      "path": "/api/jobs",
-      "schedule": "* * * * *"
-    }
-  ]
-}
-```
+**Cloudflare Workers Cron (production):**
+Configure a cron trigger in your `wrangler.jsonc` or Cloudflare Dashboard:
+- Endpoint: `https://wiastro.com/api/jobs?batch=20`
+- Schedule: every 1 minute
+- This triggers the queue processor to drain pending background jobs.
 
 ### 7. HTML Storefront Upload
 
@@ -168,23 +161,26 @@ Use their dashboard webhook test feature or send a POST to `/api/webhooks/goaffp
 
 ### 10. Production Deployment
 
-**Vercel:**
-```bash
-vercel --prod
-```
-Set all environment variables in Vercel Dashboard > Settings > Environment Variables.
+This project is deployed via **OpenNext on Cloudflare Workers**.
 
-**Docker:**
-```dockerfile
-FROM node:20-alpine
-WORKDIR /app
-COPY . .
-RUN npm ci
-RUN npx prisma generate
-RUN npm run build
-EXPOSE 3000
-CMD ["npm", "start"]
+**Cloudflare Workers:**
+```bash
+# Build for Cloudflare
+npm run build
+
+# Deploy to Cloudflare Workers
+npx wrangler deploy
 ```
+
+**CI/CD (GitHub Actions):**
+Push to `main` → GitHub Actions runs:
+1. `npm ci`
+2. `npx prisma generate`
+3. `npm run build` (next build + opennextjs-cloudflare build)
+4. `npx wrangler deploy`
+
+All environment variables must be set in the Cloudflare Workers Dashboard
+or passed via `wrangler deploy --var` in CI.
 
 **Environment variables required for production:**
 - `DATABASE_URL` ✅ Required

@@ -180,20 +180,11 @@ CRON_SECRET=your-secret-token
 NEXT_PUBLIC_APP_URL=https://yourdomain.com
 ```
 
-### Vercel Cron Jobs (vercel.json)
-```json
-{
-  "crons": [
-    {
-      "path": "/api/cron/billing-reminders",
-      "schedule": "0 10 * * *"
-    },
-    {
-      "path": "/api/cron/onboarding-emails",
-      "schedule": "0 */4 * * *"
-    }
-  ]
-}
+### Cloudflare Workers Cron Triggers
+Configure in `wrangler.jsonc` or Cloudflare Workers Dashboard:
+- `GET /api/cron/billing-reminders` — daily at 10am UTC
+- `GET /api/cron/onboarding-emails` — every 4 hours
+- All cron endpoints require `Authorization: Bearer [CRON_SECRET]` header
 ```
 
 ### Database Migrations
@@ -276,7 +267,7 @@ Based on industry benchmarks:
 - **Stripe API:** https://stripe.com/docs/api
 - **Resend Docs:** https://resend.com/docs
 - **Brevo API:** https://developers.brevo.com
-- **Vercel Cron:** https://vercel.com/docs/cron-jobs
+- **Cloudflare Workers Cron:** https://developers.cloudflare.com/workers/configuration/cron-triggers/
 
 ---
 
