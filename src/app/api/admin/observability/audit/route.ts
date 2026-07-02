@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAuditLog, getAuditStats } from '@/lib/audit-log';
 import type { AuditAction } from '@/lib/audit-log';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const tenantId = searchParams.get('tenantId') ?? undefined;

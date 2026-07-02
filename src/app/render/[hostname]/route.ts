@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ hostname: string }> }) {
   const { hostname: encodedHostname } = await params;
   const hostname = decodeURIComponent(encodedHostname);

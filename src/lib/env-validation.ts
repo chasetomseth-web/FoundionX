@@ -25,8 +25,9 @@ const ENV_CHECKS: EnvCheck[] = [
   // Critical - Email
   { name: 'RESEND_API_KEY', required: true, description: 'Resend API key for transactional emails' },
   
-  // Critical - Shipping
-  { name: 'SHIPPO_API_KEY', required: false, description: 'Shippo API key for shipping labels (optional)' },
+  // Critical - Cloudflare
+  { name: 'CLOUDFLARE_API_TOKEN', required: false, description: 'Cloudflare API token for DNS management' },
+  { name: 'CLOUDFLARE_ZONE_ID', required: false, description: 'Cloudflare zone ID for DNS management' },
   
   // Critical - Site
   { name: 'NEXT_PUBLIC_SITE_URL', required: true, description: 'Base URL of the application' },
@@ -61,12 +62,12 @@ export function validateEnv(): void {
     missing.forEach(m => console.error(`  [ENV] ${m}`));
     
     if (isProd) {
-      // Skip throwing during build phase — env vars are set at runtime in Vercel
+      // Skip throwing during build phase — env vars are set at runtime
       // NEXT_PHASE is set by Next.js during build (e.g. 'phase-production-build')
-      // During actual runtime on Vercel, NEXT_PHASE is not set
+      // During actual runtime on Cloudflare, NEXT_PHASE is not set
       const isBuildPhase = process.env.NEXT_PHASE !== undefined;
       if (isBuildPhase) {
-        console.warn('\n⚠️  Build phase detected. Env vars must be set in Vercel project settings for runtime.\n');
+        console.warn('\n⚠️  Build phase detected. Env vars must be set in Cloudflare Pages project settings for runtime.\n');
       } else {
         throw new Error(`Missing ${missing.length} required environment variable(s). See logs above.`);
       }

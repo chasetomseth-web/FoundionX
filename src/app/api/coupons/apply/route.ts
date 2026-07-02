@@ -24,6 +24,7 @@ function guard(req: NextRequest) {
  * Validates a coupon code and returns the discount details.
  * Also resolves the Stripe coupon ID so checkout can apply it directly.
  */
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const blocked = guard(req);
   if (blocked) return blocked;

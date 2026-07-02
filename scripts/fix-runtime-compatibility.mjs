@@ -84,91 +84,12 @@ for (const file of stripeFiles) {
 }
 
 // ============================================================
-// TASK 5: Vercel Integration Isolation
-// ============================================================
-
-const vercelLibPath = 'src/lib/vercel.ts';
-let vercelModified = false;
-
-if (existsSync(vercelLibPath)) {
-  let vercelContent = readFileSync(vercelLibPath, 'utf8');
-
-  // Check if already guarded
-  if (!vercelContent.includes('VERCEL_API_TOKEN')) {
-    // Wrap all exported functions to return safe fallbacks when VERCEL_API_TOKEN is missing
-    // Modify vercelHeaders to return null instead of throwing
-    vercelContent = vercelContent.replace(
-      `function vercelHeaders() {
-  if (!VERCEL_TOKEN) {
-    throw new Error("VERCEL_API_TOKEN is not configured");
-  }`,
-      `function vercelHeaders() {
-  if (!VERCEL_TOKEN) {
-    return null;
-  }`
-    );
-
-    // Wrap addDomainToVercel
-    vercelContent = vercelContent.replace(
-      /export async function addDomainToVercel\(hostname: string\) \{\n  if \(!VERCEL_PROJECT_ID\) \{\n    throw new Error\("VERCEL_PROJECT_ID is not configured"\);\n  \}/,
-      `export async function addDomainToVercel(hostname: string) {
-  if (!VERCEL_API_TOKEN || !VERCEL_PROJECT_ID) {
-    console.warn('[vercel.ts] Skipped addDomainToVercel: Vercel not configured');
-    return { skipped: true };`
-    );
-    // Fix the rest of addDomainToVercel to use safe headers
-    vercelContent = vercelContent.replace(
-      `{ method: "POST", headers: vercelHeaders(), body: JSON.stringify({ name: hostname }) }`,
-      `{ method: "POST", headers: vercelHeaders() || {}, body: JSON.stringify({ name: hostname }) }`
-    );
-
-    // Wrap getDomainStatus
-    vercelContent = vercelContent.replace(
-      /export async function getDomainStatus\(hostname: string\) \{\n  if \(!VERCEL_PROJECT_ID\) \{\n    throw new Error\("VERCEL_PROJECT_ID is not configured"\);\n  \}/,
-      `export async function getDomainStatus(hostname: string) {
-  if (!VERCEL_API_TOKEN || !VERCEL_PROJECT_ID) {
-    console.warn('[vercel.ts] Skipped getDomainStatus: Vercel not configured');
-    return { skipped: true };`
-    );
-
-    // Wrap removeDomainFromVercel
-    vercelContent = vercelContent.replace(
-      /export async function removeDomainFromVercel\(hostname: string\) \{\n  if \(!VERCEL_PROJECT_ID\) \{\n    throw new Error\("VERCEL_PROJECT_ID is not configured"\);\n  \}/,
-      `export async function removeDomainFromVercel(hostname: string) {
-  if (!VERCEL_API_TOKEN || !VERCEL_PROJECT_ID) {
-    console.warn('[vercel.ts] Skipped removeDomainFromVercel: Vercel not configured');
-    return true;`
-    );
-
-    // Wrap getDomainConfig
-    vercelContent = vercelContent.replace(
-      /export async function getDomainConfig\(hostname: string\) \{\n  if \(!VERCEL_PROJECT_ID\) \{\n    throw new Error\("VERCEL_PROJECT_ID is not configured"\);\n  \}/,
-      `export async function getDomainConfig(hostname: string) {
-  if (!VERCEL_API_TOKEN || !VERCEL_PROJECT_ID) {
-    console.warn('[vercel.ts] Skipped getDomainConfig: Vercel not configured');
-    return { skipped: true };`
-    );
-
-    // Fix remaining vercelHeaders() calls to be safe
-    vercelContent = vercelContent.replace(
-      /headers: vercelHeaders\(\)/g,
-      'headers: vercelHeaders() || {}'
-    );
-
-    writeFileSync(vercelLibPath, vercelContent);
-    vercelModified = true;
-    modifiedFiles.add(vercelLibPath);
-  }
-}
-
-// ============================================================
 // REPORT
 // ============================================================
 
 console.log('\n=== RUNTIME COMPATIBILITY FIX COMPLETE ===');
 console.log(`\nFiles modified: ${modifiedCount}`);
 console.log(`Files skipped (already had runtime): ${skippedCount}`);
-console.log(`Vercel isolation modified: ${vercelModified}`);
 
 const webhookModified = webhookFiles.filter(f => modifiedFiles.has(f));
 const prismaOnlyModified = prismaFiles.filter(f => !f.includes('/webhooks/') && !f.includes('/stripe/') && modifiedFiles.has(f));
@@ -220,18 +141,12 @@ if (existsSync(middlewarePath)) {
 }
 
 // ============================================================
-// TASK 5: Vercel Isolation Check
+// TASK 5: Cloudflare Integration Check
 // ============================================================
-console.log(`\n=== TASK 5: Vercel Integration Isolation ===`);
-if (vercelModified) {
-  console.log('✓ Vercel integration wrapped with safe fallbacks');
-} else if (existsSync(vercelLibPath)) {
-  const vc = readFileSync(vercelLibPath, 'utf8');
-  if (vc.includes('!VERCEL_API_TOKEN') && vc.includes('skipped')) {
-    console.log('✓ Vercel integration already isolated');
-  } else {
-    console.log('⚠ Vercel integration may need review');
-  }
+console.log(`\n=== TASK 5: Cloudflare Integration ===`);
+const cloudflareLibPath = 'src/lib/cloudflare.ts';
+if (existsSync(cloudflareLibPath)) {
+  console.log('✓ Cloudflare integration module present');
 }
 
 console.log('\n=== FILES MODIFIED ===');

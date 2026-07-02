@@ -15,6 +15,7 @@ async function getStripe() {
  * Fires a 1-click off-session charge using saved payment method.
  * Body: { upsellSessionId, stepId, action: 'accept' | 'decline' }
  */
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     const { upsellSessionId, stepId, action } = await req.json();

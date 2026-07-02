@@ -9,15 +9,5 @@
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
-  },
-  "services": [
-    {
-      "binding": "WORKER_SELF_REFERENCE",
-      "service": "wiastro-foundiox"
-    }
-  ],
-  "routes": [
-    { "pattern": "wiastro.com/*", "zone_name": "wiastro.com" },
-    { "pattern": "www.wiastro.com/*", "zone_name": "wiastro.com" }
-  ]
+  }
 }

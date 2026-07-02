@@ -1,5 +1,3 @@
-'use server';
-
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 
@@ -15,6 +13,7 @@ async function getApiKey(): Promise<string | null> {
   return (data?.credentials as Record<string, string>)?.apiKey || null;
 }
 
+export const runtime = "nodejs";
 export async function GET() {
   try {
     const apiKey = await getApiKey();

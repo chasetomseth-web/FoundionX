@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { runStripeReconciliation, getReconciliationHistory } from '@/lib/stripe-reconciliation';
 import { apiLogger, getCorrelationId } from '@/lib/observability';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   // Avoid breaking production build/startup when admin secrets aren't configured.
   if (!process.env.STRIPE_SECRET_KEY || !process.env.API_KEY) {

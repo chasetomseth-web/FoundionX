@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { forceInvalidateTenant, cacheGet, CacheKeys } from '@/lib/redis-lock';
 import { apiLogger, getCorrelationId } from '@/lib/observability';
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const correlationId = getCorrelationId(req);
 

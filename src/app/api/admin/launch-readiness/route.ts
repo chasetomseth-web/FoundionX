@@ -105,6 +105,7 @@ function determineLaunchRecommendation(
 // ROUTE HANDLER
 // ============================================================
 
+export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   const start = Date.now();
   const { searchParams } = new URL(request.url);

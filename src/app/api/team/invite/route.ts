@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthFromRequest } from '@/lib/auth';
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const auth = await getAuthFromRequest(req);
   if (!auth) {

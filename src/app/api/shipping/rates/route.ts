@@ -3,6 +3,7 @@ import { getAuthFromRequest, unauthorizedResponse } from '@/lib/auth';
 import { createShipment } from '@/lib/shippo';
 
 // POST /api/shipping/rates — create Shippo shipment and get rates
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const session = await getAuthFromRequest(req);
   if (!session) return unauthorizedResponse();

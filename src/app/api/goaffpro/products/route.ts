@@ -3,6 +3,7 @@ import { getAuthFromRequest, unauthorizedResponse } from '@/lib/auth';
 import { getGoAffProAccessToken } from '@/lib/integration-settings';
 import { goaffproService, GoAffProConfig } from '@/lib/goaffpro';
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const session = await getAuthFromRequest(req);
   if (!session) return unauthorizedResponse();

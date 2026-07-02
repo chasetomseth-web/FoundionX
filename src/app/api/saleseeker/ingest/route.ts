@@ -32,6 +32,7 @@ function extractEmails(payload: IngestPayload) {
   return [...emails];
 }
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const authError = await requireSaleseekerAuth(req);
   if (authError) return authError;

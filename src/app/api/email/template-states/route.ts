@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 const PROVIDER = 'email_template_states';
 
 // GET /api/email/template-states — load all template enabled states
+export const runtime = "nodejs";
 export async function GET() {
   try {
     const supabase = await createClient();

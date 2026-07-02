@@ -93,6 +93,7 @@ function sanitizeResponse(response: any) {
   return { pages };
 }
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   let name = 'AI Generated Funnel';
 

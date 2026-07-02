@@ -12,6 +12,7 @@ async function getStripe(): Promise<Stripe | null> {
 }
 
 // ── GET /api/coupons ──────────────────────────────────────────────────────────
+export const runtime = "nodejs";
 export async function GET() {
   try {
     const supabase = await createClient();

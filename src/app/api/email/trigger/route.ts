@@ -3,6 +3,7 @@ import { getAuthFromRequest, unauthorizedResponse } from '@/lib/auth';
 import { triggerAutomationEvent } from '@/lib/brevo';
 
 // POST /api/email/trigger
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const session = await getAuthFromRequest(req);
   if (!session) return unauthorizedResponse();

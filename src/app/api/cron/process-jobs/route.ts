@@ -1,6 +1,6 @@
 /**
  * Cron Job Route — Process Background Jobs
- * Designed to be called by Vercel Cron Jobs or any scheduler
+ * Designed to be called by Cloudflare Cron Triggers or any scheduler
  * Calls processPendingJobs for all queues
  * 
  * Usage: GET /api/cron/process-jobs?queue=email&batchSize=10
@@ -12,6 +12,7 @@ import { createLogger } from '@/lib/logger';
 
 const logger = createLogger('cron:process-jobs');
 
+export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   // Simple auth check — require a cron secret if using externally
   const authHeader = request.headers.get('authorization');

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 const BREVO_API_BASE = 'https://api.brevo.com/v3';
 
+export const runtime = "nodejs";
 export async function GET() {
   const apiKey = process.env.BREVO_API_KEY;
   if (!apiKey || apiKey.startsWith('your-')) {

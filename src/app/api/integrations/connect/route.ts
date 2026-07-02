@@ -1,10 +1,9 @@
-'use server';
-
 import { NextRequest, NextResponse } from 'next/server';
 import { getStripeSecretKey, getGoAffProAccessToken, getGoAffProPublicToken, getBrevoApiKey } from '@/lib/integration-settings';
 
 // POST /api/integrations/connect
 // Body: { provider: 'stripe' | 'goaffpro' | 'brevo', apiKey: string, secretKey?: string, publicToken?: string }
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();

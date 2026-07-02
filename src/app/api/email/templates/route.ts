@@ -22,6 +22,7 @@ async function brevo<T>(path: string, apiKey: string, options?: RequestInit): Pr
 }
 
 // GET /api/email/templates — list all templates
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const apiKey = await getBrevoApiKey();
   if (!apiKey) return NextResponse.json({ error: 'Brevo not configured' }, { status: 400 });

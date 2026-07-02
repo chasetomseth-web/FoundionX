@@ -16,6 +16,7 @@ async function getStripe() {
  * Called after Stripe checkout completes.
  * Retrieves customer + payment method, finds matching funnel, creates upsell session.
  */
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     const stripe = await getStripe();

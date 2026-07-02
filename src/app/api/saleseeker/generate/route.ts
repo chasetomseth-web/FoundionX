@@ -29,6 +29,7 @@ function parseGenerateInput(body: unknown): GenerateSaleseekerInput | null {
   };
 }
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const authError = await requireSaleseekerAuth(req);
   if (authError) return authError;

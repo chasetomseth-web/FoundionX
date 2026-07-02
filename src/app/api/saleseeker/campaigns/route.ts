@@ -21,6 +21,7 @@ function parseCampaignPayload(body: unknown): CampaignPayload | null {
   };
 }
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const authError = await requireSaleseekerAuth(req);
   if (authError) return authError;

@@ -12,6 +12,7 @@ function parseTagPayload(body: unknown): TagPayload | null {
   return { tags: value.tags.map((tag) => String(tag).trim()).filter(Boolean) };
 }
 
+export const runtime = "nodejs";
 export async function PATCH(
   req: NextRequest,
   { params }: { params: { id: string } }

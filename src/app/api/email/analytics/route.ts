@@ -14,6 +14,7 @@ async function brevo<T>(path: string, apiKey: string): Promise<T> {
   return res.json();
 }
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const apiKey = await getBrevoApiKey();
   if (!apiKey) return NextResponse.json({ error: 'Brevo not configured' }, { status: 400 });

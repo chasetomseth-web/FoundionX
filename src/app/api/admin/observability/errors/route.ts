@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getErrors, getErrorStats, resolveError } from '@/lib/error-tracker';
 import type { ErrorSeverity, ErrorCategory } from '@/lib/error-tracker';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const severity = searchParams.get('severity') as ErrorSeverity | null;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getTrace, getRecentTraces } from '@/lib/tracing';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const traceId = searchParams.get('traceId');

@@ -4,6 +4,7 @@ import { getAuthFromRequest, unauthorizedResponse } from '@/lib/auth';
 import { processPendingJobs, getQueueStats } from '@/lib/queue';
 
 // GET /api/jobs — queue stats
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const session = await getAuthFromRequest(req);
   if (!session) return unauthorizedResponse();

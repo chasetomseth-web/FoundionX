@@ -3,6 +3,7 @@ import { getBrevoApiKey } from '@/lib/integration-settings';
 
 const BREVO_API = 'https://api.brevo.com/v3';
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const apiKey = await getBrevoApiKey();
   if (!apiKey) return NextResponse.json({ error: 'Brevo not configured' }, { status: 400 });

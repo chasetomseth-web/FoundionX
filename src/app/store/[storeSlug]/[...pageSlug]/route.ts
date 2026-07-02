@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getFileContent } from '@/lib/supabase-storage';
 
+export const runtime = 'nodejs';
+
 /**
  * GET /store/[storeSlug]/[...pageSlug] - Serve HTML store pages
  */

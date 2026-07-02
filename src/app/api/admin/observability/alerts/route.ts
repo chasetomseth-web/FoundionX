@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getAlerts, acknowledgeAlert, evaluateAlertRules, getAlertStats } from '@/lib/alerting';
 import type { AlertSeverity } from '@/lib/alerting';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const severity = searchParams.get('severity') as AlertSeverity | null;

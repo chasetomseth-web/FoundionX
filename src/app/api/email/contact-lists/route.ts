@@ -3,6 +3,7 @@ import { getBrevoApiKey } from '@/lib/integration-settings';
 
 const BREVO_API_BASE = 'https://api.brevo.com/v3';
 
+export const runtime = "nodejs";
 export async function GET() {
   try {
     const apiKey = await getBrevoApiKey();

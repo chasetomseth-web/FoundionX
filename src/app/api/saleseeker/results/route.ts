@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { getSaleseekerResults, requireSaleseekerAuth } from '../lib/saleseeker';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const authError = await requireSaleseekerAuth(req);
   if (authError) return authError;

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 
 const VISITOR_PLATFORM_URL = process.env.VISITOR_PLATFORM_URL || 'http://localhost:4000';
 
+export const runtime = "nodejs";
 export async function GET() {
   try {
     const response = await fetch(`${VISITOR_PLATFORM_URL}/overview`);

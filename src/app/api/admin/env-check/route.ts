@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getEnvCheckReport } from '@/lib/env-validation';
 import { getSecurityChecklist } from '@/lib/security';
 
+export const runtime = "nodejs";
 export async function GET(request: NextRequest) {
   // Only accessible with internal API key
   const internalSecret = process.env.INTERNAL_API_SECRET;

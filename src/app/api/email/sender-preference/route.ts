@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 const PROVIDER = 'email_sender_preference';
 
 // GET /api/email/sender-preference — get the globally saved sender
+export const runtime = "nodejs";
 export async function GET() {
   try {
     const supabase = await createClient();

@@ -8,6 +8,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getQueueStats, getDeadLetterJobs, replayJob, processPendingJobs } from '@/lib/queue';
 import { apiLogger, getCorrelationId } from '@/lib/observability';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const correlationId = getCorrelationId(req);
   const { searchParams } = new URL(req.url);

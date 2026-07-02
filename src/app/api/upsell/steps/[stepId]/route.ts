@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma';
  * GET /api/upsell/steps/[stepId]
  * Returns step data for the upsell flow page
  */
+export const runtime = "nodejs";
 export async function GET(
   req: NextRequest,
   { params }: { params: { stepId: string } }

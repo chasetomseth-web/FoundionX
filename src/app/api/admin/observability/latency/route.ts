@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiMetrics, dbMetrics } from '@/lib/metrics';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   const windowMs = parseInt(req.nextUrl.searchParams.get('window') ?? '3600000');
 

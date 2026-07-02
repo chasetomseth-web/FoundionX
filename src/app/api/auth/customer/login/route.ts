@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { loginCustomer, setCustomerSessionCookie } from '@/lib/customer-auth';
 
+export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   try {
     const { email, password, storeId } = await req.json();

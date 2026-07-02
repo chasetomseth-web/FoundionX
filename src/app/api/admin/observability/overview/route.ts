@@ -4,6 +4,7 @@ import { getErrorStats } from '@/lib/error-tracker';
 import { getAlertStats } from '@/lib/alerting';
 import { evaluateAlertRules } from '@/lib/alerting';
 
+export const runtime = "nodejs";
 export async function GET(req: NextRequest) {
   // Evaluate alert rules on each overview fetch
   await evaluateAlertRules().catch(() => {});
