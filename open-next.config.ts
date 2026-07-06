@@ -1,30 +1,20 @@
-export default {
-  buildCommand: "prisma generate && next build",
+import { defineCloudflareConfig } from "@opennextjs/cloudflare";
+
+// Disable workerd condition for pg - pg relies on dynamic runtime detection for pg-cloudflare
+// and doesn't have a "workerd" export condition in package.json.
+// With nodejs_compat flag, pg will use standard net/tls modules at runtime.
+export default defineCloudflareConfig({
+  cloudflare: {
+    useWorkerdCondition: true,
+  },
+  // Override defaults to ensure proper configuration
   default: {
     override: {
-      // OpenNext Cloudflare build requires a deterministic wrapper/converter mapping
-      // to handle Node/Edge differences safely.
-      wrapper: 'cloudflare-node',
-      converter: 'edge',
-      proxyExternalRequest: 'fetch',
-      incrementalCache: 'dummy',
-      tagCache: 'dummy',
-      queue: 'direct',
+      wrapper: "cloudflare-node",
+      converter: "edge",
+      incrementalCache: "dummy",
+      tagCache: "dummy",
+      queue: "direct",
     },
   },
-  edgeExternals: ['node:crypto'],
-  middleware: {
-    external: true,
-    override: {
-      wrapper: 'cloudflare-edge',
-      converter: 'edge',
-      proxyExternalRequest: 'fetch',
-      incrementalCache: 'dummy',
-      tagCache: 'dummy',
-      queue: 'direct',
-    },
-  },
-};
-
-
-
+});
