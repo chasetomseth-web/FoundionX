@@ -3,7 +3,7 @@ import { defineCloudflareConfig } from "@opennextjs/cloudflare";
 // Disable workerd condition for pg - pg relies on dynamic runtime detection for pg-cloudflare
 // and doesn't have a "workerd" export condition in package.json.
 // With nodejs_compat flag, pg will use standard net/tls modules at runtime.
-export default defineCloudflareConfig({
+const baseConfig = defineCloudflareConfig({
   cloudflare: {
     useWorkerdCondition: true,
   },
@@ -18,3 +18,8 @@ export default defineCloudflareConfig({
     },
   },
 });
+
+export default {
+  ...baseConfig,
+  buildCommand: "next build",
+};

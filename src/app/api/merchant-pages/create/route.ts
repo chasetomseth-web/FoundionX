@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { resolveStoreId, slugifyPageName } from '@/lib/merchant-pages';
+import { resolveStoreId } from '@/lib/merchant-pages/blockHelpers.server';
+import { slugifyPageName } from '@/lib/merchant-pages';
 
 export const runtime = 'nodejs';
 export async function POST(req: NextRequest) {

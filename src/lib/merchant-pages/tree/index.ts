@@ -1,4 +1,4 @@
-import { createBlockId } from '../helpers';
+import { createBlockId } from '../blockHelpers';
 import type { PageBlock } from '../types';
 
 export type PageBlockNode = PageBlock & {

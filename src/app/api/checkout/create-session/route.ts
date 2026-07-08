@@ -3,7 +3,7 @@ import Stripe from 'stripe';
 import { createHash } from 'crypto';
 import { prisma } from '@/lib/prisma';
 import { createClient } from '@/lib/supabase/server';
-import { resolveStoreId } from '@/lib/merchant-pages/blockHelpers';
+import { resolveStoreId } from '@/lib/merchant-pages/blockHelpers.server';
 import { getStripeClient } from '@/lib/stripe';
 import { isValidRequest } from '@/lib/guard';
 

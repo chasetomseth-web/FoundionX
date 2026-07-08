@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { resolveStoreId } from '@/lib/merchant-pages';
+import { resolveStoreId } from '@/lib/merchant-pages/blockHelpers.server';
 import { buildPublishedPageHtml } from '@/lib/merchant-pages/publish';
 
 export const runtime = 'nodejs';

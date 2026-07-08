@@ -1,4 +1,3 @@
-import { prisma } from '@/lib/prisma';
 import { PageBlock, BlockType } from './types';
 import { isContainerBlock } from './blockRegistry';
 import { getBlockDefinition } from './registry/blockRegistry';
@@ -30,23 +29,6 @@ export function slugifyPageName(name: string) {
   return `${normalized || 'merchant-page'}-${Math.random().toString(36).slice(2, 6)}`;
 }
 
-export async function resolveStoreId(storeId?: string) {
-  if (typeof storeId === 'string' && storeId.trim().length > 0) {
-    return storeId;
-  }
-
-  const store = await prisma.store.findFirst();
-  if (!store) {
-    throw new Error('No store available to associate Merchant Page with');
-  }
-
-  return store.id;
-}
-
-export async function getDefaultStoreId() {
-  return resolveStoreId();
-}
-
 export function buildDefaultBlock(pageId: string, parentId: string | null, type: BlockType, order: number): PageBlock {
   const definition = getBlockDefinition(type);
   const defaults = definition
@@ -72,26 +54,4 @@ export function buildDefaultBlock(pageId: string, parentId: string | null, type:
     props: defaults.props,
     style: defaults.style,
   };
-}
-
-export async function ensurePageExists(pageId: string, storeId?: string) {
-  const resolvedStoreId = await resolveStoreId(storeId);
-  const page = await prisma.merchantPage.findFirst({ where: { id: pageId, storeId: resolvedStoreId } });
-  if (!page) {
-    throw new Error('Merchant Page not found');
-  }
-  return page;
-}
-
-export async function createMerchantPageRecord(name: string, storeId?: string) {
-  const resolvedStoreId = await resolveStoreId(storeId);
-  return prisma.merchantPage.create({
-    data: {
-      name,
-      slug: slugifyPageName(name),
-      storeId: resolvedStoreId,
-      metadata: {},
-      settings: {},
-    },
-  });
 }
