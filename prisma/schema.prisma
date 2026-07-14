@@ -27,6 +27,7 @@ enum UpsellChargeStatus {
   succeeded
   failed
   declined
+  requires_action
 
   @@map("upsell_charge_status")
 }
