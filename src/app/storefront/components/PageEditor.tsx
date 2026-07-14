@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ArrowLeft, Eye, Code, Check, ChevronDown, ChevronRight, Copy, CheckCircle2 } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { ArrowLeft, Check, Plus, Trash2, X, ArrowUp, ArrowDown, Code, Eye } from 'lucide-react';
+import { BlockPicker } from '@/app/pagebuilder/pagebuilder-blocks/components/BlockPicker';
+import { CustomHtmlEditor } from '@/app/pagebuilder/pagebuilder-blocks/components/CustomHtmlEditor';
+import { PageRenderer } from '@/app/pagebuilder/pagebuilder-blocks/components/BlockRenderer';
+import PagebuilderRuntime from '@/app/pagebuilder/pagebuilder-blocks/components/PagebuilderRuntime';
+import { getBlockById } from '@/app/pagebuilder/pagebuilder-blocks';
+import type { PageSectionInstance, BlockTemplate } from '@/app/pagebuilder/pagebuilder-blocks/types';
 
 interface PageEditorProps {
   page: {
@@ -20,179 +26,96 @@ interface PageEditorProps {
 }
 
 // ============================================================
-// ALL AVAILABLE VARIABLES REFERENCE
-// ============================================================
-
-interface VariableInfo {
-  name: string;
-  description: string;
-}
-
-const VARIABLE_GROUPS: Array<{
-  group: string;
-  variables: VariableInfo[];
-}> = [
-  {
-    group: 'Site',
-    variables: [
-      { name: 'site.name', description: 'Store name' },
-      { name: 'site.phone', description: 'Store phone number' },
-      { name: 'site.email', description: 'Store email address' },
-      { name: 'site.address', description: 'Store physical address' },
-      { name: 'site.logo', description: 'Store logo URL' },
-      { name: 'site.support_email', description: 'Support email address' },
-      { name: 'site.facebook', description: 'Facebook page URL' },
-      { name: 'site.instagram', description: 'Instagram profile URL' },
-      { name: 'site.youtube', description: 'YouTube channel URL' },
-      { name: 'site.tiktok', description: 'TikTok profile URL' },
-    ],
-  },
-  {
-    group: 'Product',
-    variables: [
-      { name: 'product.name', description: 'Product name' },
-      { name: 'product.price', description: 'Product price (raw number)' },
-      { name: 'product.price | currency', description: 'Product price formatted as currency' },
-      { name: 'product.description', description: 'Product description' },
-      { name: 'product.image', description: 'Product main image URL' },
-      { name: 'product.images[0]', description: 'First product image URL' },
-      { name: 'product.sku', description: 'Product SKU' },
-      { name: 'product.inventory', description: 'Product inventory count' },
-    ],
-  },
-  {
-    group: 'Funnel / Navigation',
-    variables: [
-      { name: 'next_url', description: 'Next step URL in funnel' },
-      { name: 'decline_url', description: 'Decline/No thanks URL' },
-      { name: 'checkout_url', description: 'Checkout page URL' },
-      { name: 'funnel.name', description: 'Funnel name' },
-      { name: 'funnel.step_order', description: 'Current step number' },
-      { name: 'funnel.total_steps', description: 'Total steps in funnel' },
-    ],
-  },
-  {
-    group: 'Cart',
-    variables: [
-      { name: 'cart.total', description: 'Cart total' },
-      { name: 'cart.total | currency', description: 'Cart total formatted as currency' },
-      { name: 'cart.subtotal', description: 'Cart subtotal' },
-      { name: 'cart.items', description: 'Cart items count' },
-      { name: 'cart.itemCount', description: 'Number of items in cart' },
-    ],
-  },
-  {
-    group: 'Customer',
-    variables: [
-      { name: 'customer.name', description: 'Customer full name' },
-      { name: 'customer.first_name', description: 'Customer first name' },
-      { name: 'customer.email', description: 'Customer email' },
-    ],
-  },
-  {
-    group: 'Order',
-    variables: [
-      { name: 'order.total', description: 'Order total' },
-      { name: 'order.total | currency', description: 'Order total formatted as currency' },
-      { name: 'order.number', description: 'Order number' },
-      { name: 'order.date', description: 'Order date' },
-      { name: 'order.status', description: 'Order status' },
-    ],
-  },
-  {
-    group: 'Components',
-    variables: [
-      { name: 'component.header', description: 'Header component HTML' },
-      { name: 'component.footer', description: 'Footer component HTML' },
-      { name: 'component.cart-flyout', description: 'Cart flyout component HTML' },
-      { name: 'component.announcement', description: 'Announcement bar component HTML' },
-    ],
-  },
-  {
-    group: 'Custom Variables',
-    variables: [
-      { name: 'variable.guarantee_length', description: 'Custom: guarantee length text' },
-      { name: 'variable.shipping_time', description: 'Custom: shipping time text' },
-      { name: 'variable.promo_code', description: 'Custom: promo/discount code' },
-      { name: 'variable.support_hours', description: 'Custom: support hours text' },
-      { name: 'variable.*', description: 'Any user-created custom variable' },
-    ],
-  },
-  {
-    group: 'Loops & Conditionals',
-    variables: [
-      { name: '#each products ... {{/each}}', description: 'Loop through products' },
-      { name: '#if customer.name ... {{/if}}', description: 'Conditional block' },
-      { name: '#if customer.name ... {{else}} ... {{/if}}', description: 'Conditional with else' },
-    ],
-  },
-];
-
-// ============================================================
-// PAGE EDITOR COMPONENT
+// PAGE EDITOR COMPONENT (block-based)
 // ============================================================
 
 export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
-  const [html, setHtml] = useState(page.html || '');
-  const [lastSaved, setLastSaved] = useState<string>('');
+  const [sections, setSections] = useState<PageSectionInstance[]>([]);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [previewHtml, setPreviewHtml] = useState(page.html || '');
-  const [showVars, setShowVars] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
-  const [copiedVar, setCopiedVar] = useState<string | null>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const previewTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showPicker, setShowPicker] = useState(false);
+  const [showHtml, setShowHtml] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const save = useCallback(async (content: string) => {
-    setSaving(true);
+  const loadSections = useCallback(async () => {
+    setLoading(true);
     try {
-      const res = await fetch(`/api/pagebuilder/pages/${page.id}`, {
+      const res = await fetch(`/api/pagebuilder/pages/${page.id}/sections`);
+      const data = await res.json();
+      setSections(data.sections ?? []);
+    } catch {
+      setError('Failed to load sections');
+    } finally {
+      setLoading(false);
+    }
+  }, [page.id]);
+
+  useEffect(() => { loadSections(); }, [loadSections]);
+
+  const createSection = useCallback(async (payload: Record<string, unknown>) => {
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/pagebuilder/pages/${page.id}/sections`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.error ?? 'Failed to add section');
+      }
+      await loadSections();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to add section');
+    } finally {
+      setSaving(false);
+    }
+  }, [page.id, loadSections]);
+
+  const handleSelectTemplate = (block: BlockTemplate) => {
+    setShowPicker(false);
+    createSection({ kind: 'template', templateId: block.id, fieldValues: {} });
+  };
+
+  const handleCustomHtmlSave = (html: string) => {
+    setShowHtml(false);
+    createSection({ kind: 'custom-html', customHtml: html });
+  };
+
+  const handleDelete = async (id: string) => {
+    try {
+      const res = await fetch(`/api/pagebuilder/pages/${page.id}/sections/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete');
+      setSections((prev) => prev.filter((s) => s.id !== id));
+    } catch {
+      setError('Failed to delete section');
+    }
+  };
+
+  const patchOrder = async (id: string, order: number) => {
+    try {
+      await fetch(`/api/pagebuilder/pages/${page.id}/sections/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ html: content }),
+        body: JSON.stringify({ order }),
       });
-      if (res.ok) {
-        setLastSaved('Saved just now');
-        onSaved();
-      }
-    } catch {}
-    setSaving(false);
-  }, [page.id, onSaved]);
-
-  const handleHtmlChange = (value: string) => {
-    setHtml(value);
-    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(() => save(value), 500);
-    if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
-    previewTimerRef.current = setTimeout(() => setPreviewHtml(value), 300);
+    } catch {
+      setError('Failed to reorder section');
+    }
   };
 
-  const insertVariable = (varName: string) => {
-    const ta = textareaRef.current;
-    if (!ta) return;
-    const start = ta.selectionStart;
-    const end = ta.selectionEnd;
-    const prefix = varName.startsWith('#') ? `{{${varName}}}` : `{{${varName}}}`;
-    const newHtml = html.substring(0, start) + prefix + html.substring(end);
-    setHtml(newHtml);
-    handleHtmlChange(newHtml);
-    // Focus back on textarea after insert
-    setTimeout(() => {
-      ta.focus();
-      ta.setSelectionRange(start + prefix.length, start + prefix.length);
-    }, 0);
-  };
-
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(`{{${text}}}`).then(() => {
-      setCopiedVar(text);
-      setTimeout(() => setCopiedVar(null), 2000);
-    }).catch(() => {});
-  };
-
-  const toggleGroup = (group: string) => {
-    setExpandedGroups((prev) => ({ ...prev, [group]: !prev[group] }));
+  const move = async (index: number, dir: -1 | 1) => {
+    const target = index + dir;
+    if (target < 0 || target >= sections.length) return;
+    const reordered = [...sections];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    const next = reordered.map((s, i) => ({ ...s, order: i }));
+    setSections(next);
+    await Promise.all([
+      patchOrder(next[target].id, next[target].order),
+      patchOrder(next[index].id, next[index].order),
+    ]);
   };
 
   const handlePublish = async (publish: boolean) => {
@@ -214,63 +137,10 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
     }
   };
 
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      if (previewTimerRef.current) clearTimeout(previewTimerRef.current);
-    };
-  }, []);
-
-  // Render variable reference panel
-  const renderVarPanel = () => (
-    <div className="shrink-0 bg-muted/50 border-b border-border max-h-[40vh] overflow-y-auto">
-      <div className="px-4 py-2">
-        <p className="text-[10px] font-600 text-muted-foreground uppercase tracking-wider mb-2">Variable Reference</p>
-        <div className="space-y-1">
-          {VARIABLE_GROUPS.map((group) => {
-            const isExpanded = expandedGroups[group.group] ?? (group.group === 'Site');
-            return (
-              <div key={group.group}>
-                <button
-                  onClick={() => toggleGroup(group.group)}
-                  className="flex items-center gap-1 w-full text-left py-1 text-[10px] font-600 text-foreground hover:text-primary transition-colors"
-                >
-                  {isExpanded ? <ChevronDown size={10} /> : <ChevronRight size={10} />}
-                  {group.group}
-                </button>
-                {isExpanded && (
-                  <div className="pl-4 space-y-0.5 pb-1">
-                    {group.variables.map((v) => {
-                      const displayName = v.name;
-                      return (
-                        <div key={displayName} className="flex items-center gap-2 group/item">
-                          <button
-                            onClick={() => insertVariable(displayName)}
-                            className="text-[10px] text-primary font-mono bg-background px-1 rounded border border-primary/20 hover:bg-primary/10 transition-colors flex-shrink-0 cursor-pointer"
-                            title="Click to insert"
-                          >
-                            {displayName.startsWith('#') ? `{{${displayName}}}` : `{{${displayName}}}`}
-                          </button>
-                          <span className="text-[9px] text-muted-foreground flex-1 truncate">{v.description}</span>
-                          <button
-                            onClick={() => copyToClipboard(displayName)}
-                            className="opacity-0 group-hover/item:opacity-100 text-muted-foreground hover:text-foreground p-0.5 transition-all"
-                            title="Copy to clipboard"
-                          >
-                            {copiedVar === displayName ? <CheckCircle2 size={10} className="text-success" /> : <Copy size={10} />}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </div>
-  );
+  const sectionLabel = (s: PageSectionInstance): string => {
+    if (s.kind === 'custom-html') return 'Custom HTML';
+    return getBlockById(s.templateId ?? '')?.name ?? s.templateId ?? 'Template';
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
@@ -285,9 +155,6 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
           <p className="text-[10px] text-muted-foreground">{page.slug} · {page.type}</p>
         </div>
         <div className="flex items-center gap-3">
-          {lastSaved && (
-            <span className="text-[10px] text-muted-foreground">{lastSaved}</span>
-          )}
           {saving && (
             <span className="text-[10px] text-primary flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
@@ -295,12 +162,10 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
             </span>
           )}
           <button
-            onClick={() => setShowVars(!showVars)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-500 border border-border hover:bg-muted transition-colors"
-            title="Toggle variable panel"
+            onClick={() => setShowPicker(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-500 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
           >
-            <Code size={12} />
-            <span className="hidden sm:inline">Variables</span>
+            <Plus size={12} /> Insert Block
           </button>
           <button
             onClick={() => handlePublish(!page.isPublished)}
@@ -316,37 +181,109 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
         </div>
       </div>
 
+      {error && (
+        <div className="shrink-0 bg-danger-bg border-b border-danger/20 px-4 py-2 text-xs text-danger flex items-center justify-between">
+          <span>{error}</span>
+          <button onClick={() => setError(null)}><X size={14} /></button>
+        </div>
+      )}
+
       {/* Editor Body */}
       <div className="flex-1 flex min-h-0">
-        {/* Left: HTML Editor */}
-        <div className="flex-1 flex flex-col min-w-0">
-          {showVars && renderVarPanel()}
-          <textarea
-            ref={textareaRef}
-            value={html}
-            onChange={(e) => handleHtmlChange(e.target.value)}
-            spellCheck={false}
-            className="flex-1 w-full p-4 bg-background border-0 resize-none text-sm font-mono text-foreground placeholder:text-muted-foreground focus:outline-none"
-            placeholder="Paste your HTML here..."
-          />
+        {/* Left: Section list */}
+        <div className="w-72 shrink-0 flex flex-col border-r border-border bg-muted/30">
+          <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+            <Code size={12} className="text-muted-foreground" />
+            <span className="text-xs font-500 text-foreground">Sections</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{sections.length}</span>
+          </div>
+          <div className="flex-1 overflow-y-auto p-3 space-y-2">
+            <button
+              onClick={() => setShowPicker(true)}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
+            >
+              <Plus size={12} /> Template Block
+            </button>
+            <button
+              onClick={() => setShowHtml(true)}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
+            >
+              <Code size={12} /> Custom HTML
+            </button>
+
+            {loading ? (
+              <p className="text-xs text-muted-foreground text-center py-6">Loading sections…</p>
+            ) : sections.length === 0 ? (
+              <p className="text-xs text-muted-foreground text-center py-6">No sections yet. Insert a block or custom HTML above.</p>
+            ) : (
+              sections.map((s, i) => (
+                <div key={s.id} className="bg-background border border-border rounded-lg p-2.5 flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-600 text-foreground truncate">{sectionLabel(s)}</p>
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-500 border ${
+                      s.kind === 'custom-html'
+                        ? 'bg-amber-500/10 text-amber-600 border-amber-500/20'
+                        : 'bg-indigo-500/10 text-indigo-600 border-indigo-500/20'
+                    }`}>{s.kind}</span>
+                  </div>
+                  <div className="flex items-center gap-0.5 flex-shrink-0">
+                    <button onClick={() => move(i, -1)} disabled={i === 0} className="p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30" title="Move up">
+                      <ArrowUp size={12} />
+                    </button>
+                    <button onClick={() => move(i, 1)} disabled={i === sections.length - 1} className="p-1 rounded text-muted-foreground hover:text-foreground disabled:opacity-30" title="Move down">
+                      <ArrowDown size={12} />
+                    </button>
+                    <button onClick={() => handleDelete(s.id)} className="p-1 rounded text-muted-foreground hover:text-danger transition-colors" title="Delete">
+                      <Trash2 size={12} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
         </div>
 
-        {/* Right: Live Preview */}
-        <div className="w-1/2 flex flex-col border-l border-border">
+        {/* Right: Live canvas — renders the page's PageSection rows, once,
+            with the shared client runtime mounted exactly once at the root. */}
+        <div className="flex-1 flex flex-col min-w-0">
           <div className="shrink-0 flex items-center gap-2 px-4 py-2 border-b border-border bg-muted/30">
             <Eye size={12} className="text-muted-foreground" />
             <span className="text-xs font-500 text-muted-foreground">Live Preview</span>
           </div>
-          <div className="flex-1 bg-white relative">
-            <iframe
-              srcDoc={previewHtml}
-              sandbox="allow-same-origin allow-scripts"
-              className="w-full h-full border-0"
-              title={`Preview: ${page.name}`}
-            />
+          <div className="flex-1 bg-white relative overflow-y-auto">
+            <PageRenderer sections={sections} />
+            <PagebuilderRuntime />
           </div>
         </div>
       </div>
+
+      {/* Block picker modal */}
+      {showPicker && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowPicker(false)} />
+          <div className="relative bg-card border border-border rounded-xl shadow-xl p-5 w-full max-w-3xl">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-sm font-600 text-foreground">Insert a block</p>
+              <button onClick={() => setShowPicker(false)} className="p-1 rounded hover:bg-muted"><X size={16} /></button>
+            </div>
+            <BlockPicker onSelectTemplate={handleSelectTemplate} onSelectCustomHtml={() => { setShowPicker(false); setShowHtml(true); }} />
+          </div>
+        </div>
+      )}
+
+      {/* Custom HTML editor modal */}
+      {showHtml && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setShowHtml(false)} />
+          <div className="relative bg-card border border-border rounded-xl shadow-xl p-5 w-full max-w-4xl">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-sm font-600 text-foreground">Custom HTML section</p>
+              <button onClick={() => setShowHtml(false)} className="p-1 rounded hover:bg-muted"><X size={16} /></button>
+            </div>
+            <CustomHtmlEditor onSave={handleCustomHtmlSave} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

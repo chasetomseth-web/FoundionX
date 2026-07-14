@@ -424,6 +424,7 @@ model MerchantPage {
   store        Store               @relation(fields: [storeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   blocks       MerchantPageBlock[]
   publishedPage PublishedPage?
+  sections     PageSection[]
 
   @@unique([storeId, slug])
   @@index([storeId])
@@ -461,6 +462,43 @@ model PublishedPage {
   merchantPage MerchantPage @relation(fields: [merchantPageId], references: [id], onDelete: Cascade, onUpdate: Cascade)
 
   @@index([slug])
+}
+
+// ============================================================
+// PAGEBUILDER BLOCK SYSTEM — SECTIONS
+// ============================================================
+// A page's body is an ordered list of PageSections. Each section is either
+// a registry template (kind: 'template', backed by a static BLOCK_LIBRARY
+// id — not a DB FK, the library is code) with per-instance field overrides,
+// or raw user-authored HTML (kind: 'custom-html') that MUST be run through
+// sanitizeCustomHtml() server-side before it is ever persisted.
+// Adapted from pagebuilder-blocks/prisma-schema-addition.prisma: the
+// relation points at MerchantPage because that is the model the live
+// pagebuilder editor reads/writes (see /api/pagebuilder/pages).
+
+model PageSection {
+  id              String       @id @default(cuid())
+  merchantPageId  String
+  merchantPage    MerchantPage @relation(fields: [merchantPageId], references: [id], onDelete: Cascade)
+  order           Int
+
+  // 'template' | 'custom-html' — see PageSectionInstance['kind'] in types.ts
+  kind            String
+
+  // set when kind = 'template'; references a static BLOCK_LIBRARY id
+  templateId      String?
+
+  // set when kind = 'template': per-instance overrides for editable fields
+  fieldValues     Json?
+
+  // set when kind = 'custom-html': sanitized HTML (sanitizeCustomHtml()
+  // MUST run server-side before this is written — never trust client input)
+  customHtml      String?      @db.Text
+
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([merchantPageId, order])
 }
 
 // ============================================================

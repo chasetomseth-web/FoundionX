@@ -2,6 +2,9 @@ import { prisma } from '@/lib/prisma';
 import type { BlockType } from '@/lib/merchant-pages/types';
 import { renderTree } from '@/lib/merchant-pages/renderTree';
 import PublishedPageHtml from '@/components/merchant-pages/PublishedPageHtml';
+import { PageRenderer } from '@/app/pagebuilder/pagebuilder-blocks/components/BlockRenderer';
+import PagebuilderRuntime from '@/app/pagebuilder/pagebuilder-blocks/components/PagebuilderRuntime';
+import type { PageSectionInstance } from '@/app/pagebuilder/pagebuilder-blocks/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -63,6 +66,21 @@ export default async function PublishedMerchantPage({ params }: PageParams) {
     return <div className="min-h-screen bg-slate-50 py-20 text-center text-slate-700">Published page not found.</div>;
   }
 
+  // Page sections (block system) take precedence. Fall back to the legacy
+  // merchantPageBlocks render only for pages not yet migrated to sections.
+  const rawSections = await prisma.pageSection.findMany({
+    where: { merchantPageId: page.id },
+    orderBy: { order: 'asc' },
+  });
+  const sections: PageSectionInstance[] = rawSections.map((s) => ({
+    id: s.id,
+    order: s.order,
+    kind: s.kind as PageSectionInstance['kind'],
+    templateId: s.templateId ?? undefined,
+    fieldValues: (s.fieldValues as Record<string, string>) ?? undefined,
+    customHtml: s.customHtml ?? undefined,
+  }));
+
   const rawBlocks = await prisma.merchantPageBlock.findMany({ where: { pageId: page.id }, orderBy: { order: 'asc' } });
   const blocks = rawBlocks.map((block) => ({
     ...block,
@@ -79,7 +97,13 @@ export default async function PublishedMerchantPage({ params }: PageParams) {
           <h1 className="mt-3 text-4xl font-semibold text-slate-900">{page.name}</h1>
           <p className="mt-3 text-slate-600">This page is live and powered by the Merchant Pages funnel builder.</p>
         </header>
-        <div>{renderTree(blocks)}</div>
+        {sections.length > 0 ? (
+          <PageRenderer sections={sections} />
+        ) : (
+          <div>{renderTree(blocks)}</div>
+        )}
+        {/* Shared client runtime for countdown/tabs/progress — mounted once. */}
+        <PagebuilderRuntime />
       </div>
     </main>
   );
