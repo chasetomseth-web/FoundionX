@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthFromRequest, unauthorizedResponse } from "@/lib/auth";
+import { sanitizeCustomHtml } from "@/app/pagebuilder/pagebuilder-blocks/render";
 
 export const runtime = 'nodejs';
 const RESERVED_SLUGS = new Set([
@@ -113,7 +114,7 @@ export async function POST(req: NextRequest) {
       organizationId: session.organizationId,
       name,
       slug: finalSlug,
-      htmlContent: htmlContent ?? "",
+      htmlContent: sanitizeCustomHtml(htmlContent ?? ""),
     },
     include: { domains: true },
   });

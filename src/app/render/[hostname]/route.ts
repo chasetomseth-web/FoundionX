@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { sanitizeCustomHtml } from "@/app/pagebuilder/pagebuilder-blocks/render";
 
 export const runtime = "nodejs";
 export async function GET(req: NextRequest, { params }: { params: Promise<{ hostname: string }> }) {
@@ -15,7 +16,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ host
     return new NextResponse("Not found", { status: 404 });
   }
 
-  return new NextResponse(domain.site.htmlContent, {
+  const html = sanitizeCustomHtml(domain.site.htmlContent ?? "");
+  return new NextResponse(html, {
     headers: { "Content-Type": "text/html; charset=utf-8" },
   });
 }

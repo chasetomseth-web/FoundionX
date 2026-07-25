@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getAuthFromRequest, unauthorizedResponse } from "@/lib/auth";
 import { removeDomainFromCloudflare } from "@/lib/cloudflare";
+import { sanitizeCustomHtml } from "@/app/pagebuilder/pagebuilder-blocks/render";
 
 export const runtime = 'nodejs';
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -78,7 +79,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     updateData.slug = finalSlug;
   }
 
-  if (htmlContent !== undefined) updateData.htmlContent = htmlContent;
+  if (htmlContent !== undefined) updateData.htmlContent = sanitizeCustomHtml(htmlContent);
 
   if (isPublished !== undefined) {
     const currentHtml = htmlContent ?? existing.htmlContent;
