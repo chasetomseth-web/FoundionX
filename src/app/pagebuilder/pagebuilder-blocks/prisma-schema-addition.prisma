@@ -1,0 +1,31 @@
+// Additive changes for src/prisma/schema.prisma — does not replace your
+// existing Page/PageBuilder models, just shows the section-level shape
+// this block system expects. Adjust relation names to match what you
+// already have (e.g. if "Page" already exists, just add PageSection).
+
+model PageSection {
+  id          String   @id @default(cuid())
+  pageId      String
+  page        Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  order       Int
+
+  // 'template' | 'custom-html' — see PageSectionInstance['kind'] in types.ts
+  kind        String
+
+  // set when kind = 'template'; references a static BLOCK_LIBRARY id
+  // (not a DB foreign key — the library is code, not data)
+  templateId  String?
+
+  // set when kind = 'template': per-instance overrides for editable fields
+  // e.g. {"headline": "50% off today only"}
+  fieldValues Json?
+
+  // set when kind = 'custom-html': sanitized HTML (sanitizeCustomHtml()
+  // MUST run server-side before this is written — never trust client input)
+  customHtml  String?  @db.Text
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([pageId, order])
+}
