@@ -32,7 +32,7 @@ export async function middleware(req: NextRequest) {
       storeId: searchParams.get('store') ?? 'default',
     });
     response.cookies.set(AFFILIATE_COOKIE_NAME, cookieValue, {
-      httpOnly: false, // readable by client-side JS for checkout
+      httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
       path: '/',

@@ -2,9 +2,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 import { getAuthFromRequest, unauthorizedResponse, hasPermission } from '@/lib/auth';
-import type { PageSectionInstance } from '@/app/pagebuilder/pagebuilder-blocks/types';
+import { sanitizeCustomHtml } from '@/app/pagebuilder/pagebuilder-blocks/render';
+import type { ComponentNode } from '@/app/pagebuilder/pagebuilder-blocks/component-tree/types';
 
 export const runtime = 'nodejs';
+
+function sanitizeComponentTree(node: ComponentNode | undefined): ComponentNode | undefined {
+  if (!node || typeof node !== 'object') return node;
+  const sanitized: ComponentNode = { ...node };
+  if (typeof sanitized.content === 'string') {
+    sanitized.content = sanitizeCustomHtml(sanitized.content);
+  }
+  if (Array.isArray(sanitized.children)) {
+    sanitized.children = sanitized.children
+      .map((child) => sanitizeComponentTree(child as ComponentNode))
+      .filter((child): child is ComponentNode => child !== undefined);
+  }
+  return sanitized;
+}
 
 function toInstance(row: {
   id: string;
@@ -56,6 +71,7 @@ export async function PATCH(
   const data: Prisma.PageSectionUncheckedUpdateInput = {};
   if (typeof body.order === 'number') data.order = body.order;
   if (body.fieldValues !== undefined) data.fieldValues = body.fieldValues;
+  if (body.componentTree !== undefined) data.componentTree = sanitizeComponentTree(body.componentTree as ComponentNode);
 
   const updated = await prisma.pageSection.update({ where: { id: params.sectionId }, data });
   return NextResponse.json({ section: toInstance(updated) });
