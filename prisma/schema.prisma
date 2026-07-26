@@ -418,6 +418,7 @@ model MerchantPage {
   status      String    @default("draft")
   metadata    Json      @default("{}")
   settings    Json      @default("{}")
+  themeId     String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
 
@@ -425,9 +426,11 @@ model MerchantPage {
   blocks       MerchantPageBlock[]
   publishedPage PublishedPage?
   sections     PageSection[]
+  theme        Theme?              @relation(fields: [themeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@unique([storeId, slug])
   @@index([storeId])
+  @@index([themeId])
   @@map("MerchantPage")
 }
 
@@ -494,6 +497,19 @@ model PageSection {
   // set when kind = 'custom-html': sanitized HTML (sanitizeCustomHtml()
   // MUST run server-side before this is written — never trust client input)
   customHtml      String?      @db.Text
+
+  // set when this section has slot children (keyed by slot key)
+  children        Json?
+
+  // set when kind = 'page-embed': the id of the referenced MerchantPage
+  embeddedPageId  String?
+
+  // per-instance style overrides (Phase 1 style panel)
+  styleValues     Json?        @default("{}")
+
+  // Stage A component-tree model: nullable JSON tree for the new renderer.
+  // When null (all existing rows), render.ts's string-template path is used.
+  componentTree   Json?
 
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
@@ -1394,15 +1410,18 @@ model Page {
   settings      Json?     @default("{}")
   publishedHtml String?
   publishedAt   DateTime?
+  themeId       String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
   store    Store         @relation(fields: [storeId], references: [id], onDelete: Cascade, onUpdate: Cascade)
   versions PageVersion[]
+  theme    Theme?        @relation(fields: [themeId], references: [id], onDelete: SetNull, onUpdate: Cascade)
 
   @@unique([storeId, slug])
   @@index([storeId])
   @@index([slug])
+  @@index([themeId])
 }
 
 model PageVersion {
@@ -1421,6 +1440,26 @@ model PageVersion {
 
   @@unique([pageId, version])
   @@index([pageId])
+}
+
+// ============================================================
+// PAGEBUILDER THEME TOKENS
+// ============================================================
+// A named preset of CSS variable defaults applied at the page root.
+// Instance-level styleValues (Phase 1) override theme tokens where set.
+
+model Theme {
+  id        String   @id @default(dbgenerated("(gen_random_uuid())::text"))
+  name      String   @unique
+  tokens    Json     @default("{}")
+  isActive  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pages     Page[]
+  merchantPages MerchantPage[]
+
+  @@index([name])
 }
 
 model Template {
