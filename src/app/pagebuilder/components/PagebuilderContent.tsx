@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Globe, Eye, FileCode, Plus, Trash2, X,
   Layout, Code2, Variable, ArrowRight,
@@ -161,10 +161,24 @@ function JourneyBuilderSection({ pages }: { pages: PageItem[] }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const addButtonRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadJourney();
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (addButtonRef.current && !addButtonRef.current.contains(event.target as Node)) {
+        setIsAddOpen(false);
+      }
+    };
+    if (isAddOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isAddOpen]);
 
   const loadJourney = async () => {
     try {
@@ -241,7 +255,7 @@ function JourneyBuilderSection({ pages }: { pages: PageItem[] }) {
   }
 
   return (
-    <div className="bg-gradient-to-r from-indigo-500/5 via-purple-500/5 to-pink-500/5 border border-border rounded-xl overflow-hidden">
+    <div className="bg-gradient-to-r from-indigo-500/5 via-purple-500/5 to-pink-500/5 border border-border rounded-xl">
       <div className="border-b border-border px-4 py-3 flex items-center justify-between bg-background/50">
         <div>
           <p className="text-sm font-600 text-foreground">Customer Journey</p>
@@ -341,11 +355,14 @@ function JourneyBuilderSection({ pages }: { pages: PageItem[] }) {
           {/* Final add button */}
           {availablePages.length > 0 && (
             <div className="ml-2">
-              <div className="relative group">
-                <button className="w-6 h-6 rounded-full bg-foreground text-background flex items-center justify-center shadow-md hover:scale-110 transition-transform">
+              <div className="relative" ref={addButtonRef}>
+                <button
+                  onClick={() => setIsAddOpen(!isAddOpen)}
+                  className="w-6 h-6 rounded-full bg-foreground text-background flex items-center justify-center shadow-md hover:scale-110 transition-transform"
+                >
                   <Plus size={10} />
                 </button>
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-20 hidden group-hover:block">
+                <div className={`absolute top-full left-1/2 -translate-x-1/2 mt-1 w-48 bg-card border border-border rounded-lg shadow-lg z-30 ${isAddOpen ? 'block' : 'hidden'}`}>
                   <div className="p-1 max-h-40 overflow-y-auto">
                     {availablePages.map((ap) => (
                       <button
@@ -353,6 +370,7 @@ function JourneyBuilderSection({ pages }: { pages: PageItem[] }) {
                         onClick={() => {
                           const newStep = { pageId: ap.id, slug: ap.slug, name: ap.name };
                           setJourney((prev) => [...prev, newStep]);
+                          setIsAddOpen(false);
                         }}
                         className="w-full flex items-center gap-2 px-2 py-1.5 text-xs text-left rounded hover:bg-muted transition-colors"
                       >
