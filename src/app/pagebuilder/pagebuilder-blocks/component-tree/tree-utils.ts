@@ -56,17 +56,46 @@ export function getNodeEffectiveStyles(
 }
 
 /**
- * Immutably updates the `styles` or responsiveStyles bucket of the node
- * matching `nodeId` anywhere inside `tree`, and returns a new tree.
- *
- * Merge behavior:
- * - desktop  → writes into `styles` (base)
- * - tablet   → writes into `responsiveStyles.tablet`
- * - mobile   → writes into `responsiveStyles.mobile`
- *
- * Existing keys in the target bucket are overwritten; all other nodes
- * in the tree are left untouched.
- */
+  * Immutably updates the `content` property of the node matching `nodeId`
+  * anywhere inside `tree`, and returns a new tree. All other nodes are left
+  * untouched.
+  */
+export function updateNodeContent(
+  tree: ComponentNode,
+  nodeId: string,
+  newContent: string
+): ComponentNode {
+  if (tree.id === nodeId) {
+    return { ...tree, content: newContent };
+  }
+
+  if (!tree.children || tree.children.length === 0) {
+    return tree;
+  }
+
+  const hasChanged = tree.children.some((child) => child.id === nodeId);
+  if (!hasChanged) {
+    return tree;
+  }
+
+  return {
+    ...tree,
+    children: tree.children.map((child) => updateNodeContent(child, nodeId, newContent)),
+  };
+}
+
+/**
+  * Immutably updates the `styles` or responsiveStyles bucket of the node
+  * matching `nodeId` anywhere inside `tree`, and returns a new tree.
+  *
+  * Merge behavior:
+  * - desktop  → writes into `styles` (base)
+  * - tablet   → writes into `responsiveStyles.tablet`
+  * - mobile   → writes into `responsiveStyles.mobile`
+  *
+  * Existing keys in the target bucket are overwritten; all other nodes
+  * in the tree are left untouched.
+  */
 export function updateNodeStyles(
   tree: ComponentNode,
   nodeId: string,

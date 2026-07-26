@@ -32,6 +32,7 @@ interface ComponentTreeRendererProps {
   selectedNodeId?: string;
   onSelectNode?: (nodeId: string) => void;
   onHoverNode?: (nodeId: string | null) => void;
+  onInlineNodeEdit?: (nodeId: string, newContent: string) => void;
 }
 
 export function ComponentTreeRenderer({
@@ -40,6 +41,7 @@ export function ComponentTreeRenderer({
   selectedNodeId,
   onSelectNode,
   onHoverNode,
+  onInlineNodeEdit,
 }: ComponentTreeRendererProps) {
   const mergedStyles = resolveStyles(node.styles, node.responsiveStyles, viewport);
   const isSelected = selectedNodeId === node.id;
@@ -54,13 +56,14 @@ export function ComponentTreeRenderer({
   function nodeAttrs() {
     return {
       'data-node-id': node.id,
-      onClick: handleClick,
+      onMouseDown: handleMouseDown,
       onMouseEnter: handleMouseEnter,
       onMouseLeave: handleMouseLeave,
     };
   }
 
-  function handleClick(e: React.MouseEvent) {
+  function handleMouseDown(e: React.MouseEvent) {
+    if (e.detail >= 2) return;
     e.stopPropagation();
     if (onSelectNode) onSelectNode(node.id);
   }
@@ -99,6 +102,7 @@ export function ComponentTreeRenderer({
               selectedNodeId={selectedNodeId}
               onSelectNode={onSelectNode}
               onHoverNode={onHoverNode}
+              onInlineNodeEdit={onInlineNodeEdit}
             />
           ))}
         </div>
@@ -106,13 +110,34 @@ export function ComponentTreeRenderer({
 
     case 'text': {
       const Tag = node.attributes?.variant === 'inline' ? 'span' : 'p';
+      const editable = onInlineNodeEdit && !node.attributes?.readonly;
       return (
         <Tag
           style={mergedStyles}
-          className={nodeClassName()}
+          className={`${nodeClassName()} ${editable ? 'pb-inline-editable' : ''}`}
           {...nodeAttrs()}
-          dangerouslySetInnerHTML={{ __html: sanitizeCustomHtml(node.content ?? '') }}
-        />
+          contentEditable={editable ? undefined : false}
+          onDoubleClick={(e) => {
+            if (!editable) return;
+            e.stopPropagation();
+            (e.target as HTMLElement).contentEditable = 'true';
+            (e.target as HTMLElement).focus();
+            (e.target as HTMLElement).classList.add('pb-editing');
+          }}
+          onBlur={(e) => {
+            if (!editable) return;
+            (e.target as HTMLElement).contentEditable = 'false';
+            (e.target as HTMLElement).classList.remove('pb-editing');
+            onInlineNodeEdit(node.id, (e.target as HTMLElement).textContent ?? '');
+          }}
+          onKeyDown={(e) => {
+            if (!editable) return;
+            if (e.key === 'Escape') (e.target as HTMLElement).blur();
+          }}
+          suppressContentEditableWarning
+        >
+          {node.content}
+        </Tag>
       );
     }
 
@@ -120,13 +145,34 @@ export function ComponentTreeRenderer({
       const rawLevel = node.attributes?.level || '2';
       const clamped = Math.min(6, Math.max(1, parseInt(rawLevel, 10) || 2));
       const Tag = `h${clamped}` as any;
+      const editable = onInlineNodeEdit && !node.attributes?.readonly;
       return (
-        <Tag
-          style={mergedStyles}
-          className={nodeClassName()}
-          {...nodeAttrs()}
-          dangerouslySetInnerHTML={{ __html: sanitizeCustomHtml(node.content ?? '') }}
-        />
+      <Tag
+        style={mergedStyles}
+        className={`${nodeClassName()} ${editable ? 'pb-inline-editable' : ''}`}
+        {...nodeAttrs()}
+        contentEditable={editable ? undefined : false}
+        onDoubleClick={(e: React.MouseEvent<HTMLElement>) => {
+          if (!editable) return;
+          e.stopPropagation();
+          (e.target as HTMLElement).contentEditable = 'true';
+          (e.target as HTMLElement).focus();
+          (e.target as HTMLElement).classList.add('pb-editing');
+        }}
+        onBlur={(e: React.FocusEvent<HTMLElement>) => {
+          if (!editable) return;
+          (e.target as HTMLElement).contentEditable = 'false';
+          (e.target as HTMLElement).classList.remove('pb-editing');
+          onInlineNodeEdit(node.id, (e.target as HTMLElement).textContent ?? '');
+        }}
+        onKeyDown={(e: React.KeyboardEvent<HTMLElement>) => {
+          if (!editable) return;
+          if (e.key === 'Escape') (e.target as HTMLElement).blur();
+        }}
+        suppressContentEditableWarning
+      >
+          {node.content}
+        </Tag>
       );
     }
 
@@ -171,6 +217,7 @@ export function ComponentTreeRenderer({
               selectedNodeId={selectedNodeId}
               onSelectNode={onSelectNode}
               onHoverNode={onHoverNode}
+              onInlineNodeEdit={onInlineNodeEdit}
             />
           ))}
         </div>
@@ -191,6 +238,7 @@ export function ComponentTreeRenderer({
               selectedNodeId={selectedNodeId}
               onSelectNode={onSelectNode}
               onHoverNode={onHoverNode}
+              onInlineNodeEdit={onInlineNodeEdit}
             />
           ))}
         </div>

@@ -10,8 +10,8 @@ import { PropertiesPanel } from '@/app/pagebuilder/pagebuilder-blocks/components
 import { StylePanel } from '@/app/pagebuilder/pagebuilder-blocks/components/StylePanel';
 import { InteractiveCanvas, type SelectionPath } from '@/app/pagebuilder/pagebuilder-embed-render';
 import { prefetchPageSectionsMap, collectEmbeddedPageIds, createCycleSafeResolver } from '@/app/pagebuilder/pagebuilder-embed-resolver';
-import { renderSection, buildInstanceStyleCss } from '@/app/pagebuilder/pagebuilder-blocks/render';
-import { updateNodeStyles, getNodeEffectiveStyles, findNodeById } from '@/app/pagebuilder/pagebuilder-blocks/component-tree/tree-utils';
+import { renderSection, buildInstanceStyleCss, sanitizeCustomHtml } from '@/app/pagebuilder/pagebuilder-blocks/render';
+import { updateNodeStyles, updateNodeContent, getNodeEffectiveStyles, findNodeById } from '@/app/pagebuilder/pagebuilder-blocks/component-tree/tree-utils';
 import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -825,6 +825,195 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
     debounceTimers.current.set(sectionId, timer);
   }, [selectedInstance, selectedPath, sections, page.id, patchSection]);
 
+  const applyFieldValuesOptimistic = useCallback((
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    nextValues: Record<string, string>
+  ) => {
+    if (!parentSectionId) {
+      setSections((prev) => prev.map((s) =>
+        s.id === sectionId ? { ...s, fieldValues: nextValues } : s
+      ));
+    } else if (slotKey) {
+      setSections((prev) => prev.map((s) => {
+        if (s.id !== parentSectionId) return s;
+        const updatedChildren = { ...(s.children ?? {}) };
+        const slotChildren = [...(updatedChildren[slotKey] ?? [])];
+        const idx = slotChildren.findIndex((c) => c.id === sectionId);
+        if (idx === -1) return s;
+        slotChildren[idx] = { ...slotChildren[idx], fieldValues: nextValues };
+        updatedChildren[slotKey] = slotChildren;
+        return { ...s, children: updatedChildren };
+      }));
+    }
+  }, [setSections]);
+
+  const patchFieldValues = useCallback(async (
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    nextValues: Record<string, string>
+  ) => {
+    if (!parentSectionId) {
+      const res = await fetch(`/api/pagebuilder/pages/${page.id}/sections/${sectionId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fieldValues: nextValues }),
+      });
+      if (!res.ok) throw new Error('Failed to save');
+      const data = await res.json();
+      const serverSection = data.section;
+      if (serverSection) {
+        setSections((prev) => prev.map((s) =>
+          s.id === sectionId ? { ...s, fieldValues: serverSection.fieldValues ?? {} } : s
+        ));
+      }
+    } else if (slotKey) {
+      const parentSections = sections.map((s) => {
+        if (s.id !== parentSectionId) return s;
+        const updatedChildren = { ...(s.children ?? {}) };
+        const slotChildren = [...(updatedChildren[slotKey] ?? []).map((c) =>
+          c.id === sectionId ? { ...c, fieldValues: nextValues } : c
+        )];
+        updatedChildren[slotKey] = slotChildren;
+        return { ...s, children: updatedChildren };
+      });
+      const parent = parentSections.find((s) => s.id === parentSectionId);
+      const res = await fetch(`/api/pagebuilder/pages/${page.id}/sections/${parentSectionId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ children: parent?.children ?? {} }),
+      });
+      if (!res.ok) throw new Error('Failed to save');
+      const data = await res.json();
+      const serverSection = data.section;
+      if (serverSection && serverSection.children) {
+        setSections((prev) => prev.map((s) => {
+          if (s.id !== parentSectionId) return s;
+          const updatedChildren = { ...(s.children ?? {}) };
+          const slotChildren = [...(updatedChildren[slotKey] ?? [])];
+          const idx = slotChildren.findIndex((c) => c.id === sectionId);
+          if (idx !== -1) {
+            slotChildren[idx] = { ...slotChildren[idx], fieldValues: serverSection.children[slotKey]?.[idx]?.fieldValues ?? slotChildren[idx].fieldValues };
+            updatedChildren[slotKey] = slotChildren;
+          }
+          return { ...s, children: updatedChildren };
+        }));
+      }
+    }
+  }, [sections, page.id, setSections]);
+
+  const handleInlineFieldChange = useCallback(async (
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    fieldKey: string,
+    newValue: string
+  ) => {
+    if (parentSectionId && !slotKey) return;
+
+    const instance = parentSectionId
+      ? sections.find(s => s.id === parentSectionId)?.children?.[slotKey!]?.find(c => c.id === sectionId)
+      : sections.find(s => s.id === sectionId);
+
+    if (!instance) return;
+
+    const currentValues = instance.fieldValues ?? {};
+    const nextValues = { ...currentValues, [fieldKey]: newValue };
+    const snapshotKey = sectionId;
+
+    preEditSnapshots.current.set(snapshotKey, {
+      fieldValues: { ...currentValues },
+      children: parentSectionId && slotKey
+        ? sections.find((s) => s.id === parentSectionId)?.children
+        : undefined,
+    });
+
+    applyFieldValuesOptimistic(sectionId, parentSectionId, slotKey, nextValues);
+
+    const existing = debounceTimers.current.get(snapshotKey);
+    if (existing) clearTimeout(existing);
+
+    const timer = setTimeout(async () => {
+      debounceTimers.current.delete(snapshotKey);
+      try {
+        await patchFieldValues(sectionId, parentSectionId, slotKey, nextValues);
+      } catch (err: unknown) {
+        const snapshot = preEditSnapshots.current.get(snapshotKey);
+        if (snapshot) {
+          setSections((prev) => prev.map((s) => {
+            if (!parentSectionId && s.id === sectionId) {
+              return { ...s, fieldValues: snapshot.fieldValues };
+            }
+            if (parentSectionId && slotKey && s.id === parentSectionId) {
+              return { ...s, children: snapshot.children };
+            }
+            return s;
+          }));
+        }
+        toast.error(err instanceof Error ? err.message : 'Failed to save inline edit');
+      }
+    }, 450);
+
+    debounceTimers.current.set(snapshotKey, timer);
+  }, [sections, applyFieldValuesOptimistic, patchFieldValues]);
+
+  const handleInlineNodeContentChange = useCallback((
+    sectionId: string,
+    nodeId: string,
+    newContent: string
+  ) => {
+    const section = sections.find(s => s.id === sectionId);
+    if (!section || !section.componentTree) return;
+
+    const tree = section.componentTree as ComponentNode;
+    const sanitized = sanitizeCustomHtml(newContent);
+    const updatedTree = updateNodeContent(tree, nodeId, sanitized);
+
+    preEditSnapshots.current.set(sectionId, {
+      fieldValues: section.fieldValues ?? {},
+      componentTree: section.componentTree,
+    });
+
+    setSections((prev) => prev.map((s) =>
+      s.id === sectionId ? { ...s, componentTree: updatedTree } : s
+    ));
+
+    const existing = debounceTimers.current.get(sectionId);
+    if (existing) clearTimeout(existing);
+
+    const timer = setTimeout(async () => {
+      debounceTimers.current.delete(sectionId);
+      try {
+        const res = await fetch(`/api/pagebuilder/pages/${page.id}/sections/${sectionId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ componentTree: updatedTree }),
+        });
+        if (!res.ok) throw new Error('Failed to save');
+
+        const data = await res.json();
+        const serverSection = data.section;
+        if (serverSection?.componentTree) {
+          setSections((prev) => prev.map((s) =>
+            s.id === sectionId ? { ...s, componentTree: serverSection.componentTree } : s
+          ));
+        }
+      } catch (err: unknown) {
+        const snapshot = preEditSnapshots.current.get(sectionId);
+        if (snapshot) {
+          setSections((prev) => prev.map((s) =>
+            s.id === sectionId ? { ...s, componentTree: snapshot.componentTree } : s
+          ));
+        }
+        toast.error(err instanceof Error ? err.message : 'Failed to save inline edit');
+      }
+    }, 450);
+
+    debounceTimers.current.set(sectionId, timer);
+  }, [sections, page.id, setSections]);
+
   // ── Slot add-element handler ───────────────────────────────────────
 
   const handleSlotAddElement = useCallback((sectionId: string, slotKey: string) => {
@@ -1254,18 +1443,20 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
                    ? 'w-[768px] max-w-full rounded-lg border border-border'
                    : 'w-[375px] max-w-full rounded-lg border border-border'
              }`}>
-                 <InteractiveCanvas
-                   sections={sections}
-                   selectedPath={selectedPath}
-                   onSelect={setSelectedPath}
-                   onSlotAddElement={handleSlotAddElement}
-                   resolveEmbeddedPage={resolveEmbeddedPage}
-                   themeCss={themeCss}
-                   instanceStyleCss={instanceStyleCss}
-                   isPreviewMode={isPreviewMode}
-                   viewport={viewport}
-                   activeDragType={activeDragType}
-                 />
+                  <InteractiveCanvas
+                    sections={sections}
+                    selectedPath={selectedPath}
+                    onSelect={setSelectedPath}
+                    onSlotAddElement={handleSlotAddElement}
+                    resolveEmbeddedPage={resolveEmbeddedPage}
+                    themeCss={themeCss}
+                    instanceStyleCss={instanceStyleCss}
+                    isPreviewMode={isPreviewMode}
+                    viewport={viewport}
+                    activeDragType={activeDragType}
+                     onInlineFieldChange={handleInlineFieldChange}
+                     onInlineNodeEdit={handleInlineNodeContentChange}
+                   />
                <PagebuilderRuntime />
              </div>
            </div>

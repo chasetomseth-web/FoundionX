@@ -159,6 +159,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
     data.templateId = templateId;
     data.fieldValues = body.fieldValues ?? {};
+    if (body.componentTree !== undefined) {
+      data.componentTree = body.componentTree;
+    }
   } else if (kind === 'custom-html') {
     // CRITICAL: sanitize here on the server. Never trust the client pass —
     // a user can call this API directly and skip any client-side sanitize.

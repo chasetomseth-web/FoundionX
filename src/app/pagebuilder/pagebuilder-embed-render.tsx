@@ -105,6 +105,8 @@ export function InteractiveCanvas({
   isPreviewMode = false,
   viewport = 'desktop',
   activeDragType = null,
+  onInlineFieldChange,
+  onInlineNodeEdit,
 }: {
   sections: PageSectionInstance[];
   selectedPath: SelectionPath | null;
@@ -116,6 +118,14 @@ export function InteractiveCanvas({
   isPreviewMode?: boolean;
   viewport?: 'desktop' | 'tablet' | 'mobile';
   activeDragType?: string | null;
+  onInlineFieldChange?: (
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    fieldKey: string,
+    newValue: string
+  ) => void;
+  onInlineNodeEdit?: (sectionId: string, nodeId: string, newContent: string) => void;
 }) {
   const ordered = [...sections].sort((a, b) => a.order - b.order);
 
@@ -141,6 +151,8 @@ export function InteractiveCanvas({
                 resolveEmbeddedPage={resolveEmbeddedPage}
                 isPreviewMode={isPreviewMode}
                 viewport={viewport}
+                onInlineFieldChange={onInlineFieldChange}
+                onInlineNodeEdit={onInlineNodeEdit}
               />,
             ];
             if (index < ordered.length - 1) {
@@ -169,6 +181,8 @@ function InteractiveSection({
   resolveEmbeddedPage,
   isPreviewMode = false,
   viewport = 'desktop',
+  onInlineFieldChange,
+  onInlineNodeEdit,
 }: {
   section: PageSectionInstance;
   selectedPath: SelectionPath | null;
@@ -177,6 +191,14 @@ function InteractiveSection({
   resolveEmbeddedPage: (pageId: string) => PageSectionInstance[] | undefined;
   isPreviewMode?: boolean;
   viewport?: 'desktop' | 'tablet' | 'mobile';
+  onInlineFieldChange?: (
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    fieldKey: string,
+    newValue: string
+  ) => void;
+  onInlineNodeEdit?: (sectionId: string, nodeId: string, newContent: string) => void;
 }) {
   const isSectionSelected = !isPreviewMode && selectedPath?.sectionId === section.id && !selectedPath?.childPath && !selectedPath?.nodeId;
   const selectedNodeId = selectedPath?.sectionId === section.id ? selectedPath?.nodeId : undefined;
@@ -190,6 +212,32 @@ function InteractiveSection({
     if (isPreviewMode) return;
     onSelect({ sectionId: section.id, nodeId });
   }
+
+  const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isPreviewMode || !onInlineFieldChange || section.componentTree) return;
+    const container = sectionRef.current;
+    if (!container || !template) return;
+
+    const editables = container.querySelectorAll('[data-editable]');
+    editables.forEach(el => {
+      const fieldKey = el.getAttribute('data-editable');
+      if (!fieldKey) return;
+      const field = template.editableFields.find(f => f.key === fieldKey);
+      if (!field || (field.type !== 'text' && field.type !== 'richtext')) return;
+      el.classList.add('pb-inline-editable');
+    });
+
+    return () => {
+      if (container) {
+        container.querySelectorAll('[data-editable]').forEach(el => {
+          el.classList.remove('pb-inline-editable', 'pb-editing');
+          el.removeAttribute('contenteditable');
+        });
+      }
+    };
+  }, [section.id, isPreviewMode, onInlineFieldChange, template?.editableFields]);
 
   // Dual-path render: if the section has a componentTree (Stage A), use the
   // new tree renderer. Otherwise fall back to the existing string-template path.
@@ -214,6 +262,7 @@ function InteractiveSection({
           viewport={viewport}
           selectedNodeId={selectedNodeId}
           onSelectNode={handleNodeSelect}
+          onInlineNodeEdit={(nodeId, newContent) => onInlineNodeEdit?.(section.id, nodeId, newContent)}
         />
       </div>
     );
@@ -224,6 +273,7 @@ function InteractiveSection({
     const html = renderSection(section, resolveEmbeddedPage);
     return (
       <div
+        ref={sectionRef}
         className={`pagebuilder-section relative transition-shadow ${
           isPreviewMode
             ? ''
@@ -235,6 +285,46 @@ function InteractiveSection({
           if (isPreviewMode) return;
           e.stopPropagation();
           onSelect({ sectionId: section.id });
+        }}
+        onDoubleClick={(e) => {
+          if (isPreviewMode || !onInlineFieldChange || section.componentTree) {
+            return;
+          }
+          const target = e.target as HTMLElement;
+          const editable = target.closest('[data-editable]');
+          if (!editable) return;
+          const fieldKey = editable.getAttribute('data-editable');
+          if (!fieldKey) return;
+          const field = template?.editableFields.find(f => f.key === fieldKey);
+          if (!field || (field.type !== 'text' && field.type !== 'richtext')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          (editable as HTMLElement).contentEditable = 'true';
+          (editable as HTMLElement).focus();
+          (editable as HTMLElement).classList.add('pb-editing');
+        }}
+        onBlur={(e) => {
+          if (isPreviewMode || !onInlineFieldChange || section.componentTree) return;
+          const target = e.target as HTMLElement;
+          const editable = target.closest('[data-editable]');
+          if (!editable || editable !== target) return;
+          const fieldKey = editable.getAttribute('data-editable');
+          if (!fieldKey) return;
+          (editable as HTMLElement).contentEditable = 'false';
+          (editable as HTMLElement).classList.remove('pb-editing');
+          const newValue = editable.textContent ?? '';
+          if (newValue) {
+            onInlineFieldChange(section.id, undefined, undefined, fieldKey, newValue);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (isPreviewMode || !onInlineFieldChange || section.componentTree) return;
+          const target = e.target as HTMLElement;
+          if (target.getAttribute('data-editable') && target.contentEditable === 'true') {
+            if (e.key === 'Escape') {
+              target.blur();
+            }
+          }
         }}
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -254,6 +344,7 @@ function InteractiveSection({
       isSelected={isSectionSelected}
       isPreviewMode={isPreviewMode}
       viewport={viewport}
+      onInlineFieldChange={onInlineFieldChange}
     />
   );
 }
@@ -268,6 +359,7 @@ function InteractiveSlotSection({
   isSelected,
   isPreviewMode = false,
   viewport = 'desktop',
+  onInlineFieldChange,
 }: {
   section: PageSectionInstance;
   slots: SlotDefinition[];
@@ -278,6 +370,13 @@ function InteractiveSlotSection({
   isSelected: boolean;
   isPreviewMode?: boolean;
   viewport?: 'desktop' | 'tablet' | 'mobile';
+  onInlineFieldChange?: (
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    fieldKey: string,
+    newValue: string
+  ) => void;
 }) {
   // For sections with slots, render the section parent HTML without slot
   // content, then inject slot regions as interactive React components.
@@ -327,22 +426,23 @@ function InteractiveSlotSection({
 
     // Render slot children + add button
     const children = section.children?.[slot.key] ?? [];
-    parts.push(
-      <SlotContent
-        key={`slot-content-${slot.key}`}
-        slotKey={slot.key}
-        slotLabel={slot.label}
-        parentSectionId={section.id}
-        childrenInstances={children}
-        selectedPath={selectedPath}
-        onSelect={onSelect}
-        onSlotAddElement={onSlotAddElement}
-        resolveEmbeddedPage={resolveEmbeddedPage}
-        maxItems={slot.maxItems}
-        isPreviewMode={isPreviewMode}
-        viewport={viewport}
-      />
-    );
+      parts.push(
+        <SlotContent
+          key={`slot-content-${slot.key}`}
+          slotKey={slot.key}
+          slotLabel={slot.label}
+          parentSectionId={section.id}
+          childrenInstances={children}
+          selectedPath={selectedPath}
+          onSelect={onSelect}
+          onSlotAddElement={onSlotAddElement}
+          resolveEmbeddedPage={resolveEmbeddedPage}
+          maxItems={slot.maxItems}
+          isPreviewMode={isPreviewMode}
+          viewport={viewport}
+          onInlineFieldChange={onInlineFieldChange}
+        />
+      );
 
     // Find the closing tag for this element and advance past it
     const closeTag = `</${findTagName(tagContent)}>`;
@@ -392,6 +492,7 @@ function SlotContent({
   maxItems,
   isPreviewMode = false,
   viewport = 'desktop',
+  onInlineFieldChange,
 }: {
   slotKey: string;
   slotLabel: string;
@@ -404,6 +505,13 @@ function SlotContent({
   maxItems?: number;
   isPreviewMode?: boolean;
   viewport?: 'desktop' | 'tablet' | 'mobile';
+  onInlineFieldChange?: (
+    sectionId: string,
+    parentSectionId: string | undefined,
+    slotKey: string | undefined,
+    fieldKey: string,
+    newValue: string
+  ) => void;
 }) {
   const atMax = maxItems !== undefined && childrenInstances.length >= maxItems;
 
@@ -432,6 +540,45 @@ function SlotContent({
               if (isPreviewMode) return;
               e.stopPropagation();
               onSelect({ sectionId: parentSectionId, childPath: [slotKey, child.id] });
+            }}
+            onDoubleClick={(e) => {
+              if (isPreviewMode || !onInlineFieldChange) return;
+              const target = e.target as HTMLElement;
+              const editable = target.closest('[data-editable]');
+              if (!editable) return;
+              const fieldKey = editable.getAttribute('data-editable');
+              if (!fieldKey) return;
+              const childTemplate = getBlockById(child.templateId ?? '') ?? getElementById(child.templateId ?? '');
+              const field = childTemplate?.editableFields.find(f => f.key === fieldKey);
+              if (!field || (field.type !== 'text' && field.type !== 'richtext')) return;
+              e.preventDefault();
+              e.stopPropagation();
+              (editable as HTMLElement).contentEditable = 'true';
+              (editable as HTMLElement).focus();
+              (editable as HTMLElement).classList.add('pb-editing');
+            }}
+            onBlur={(e) => {
+              if (isPreviewMode || !onInlineFieldChange) return;
+              const target = e.target as HTMLElement;
+              const editable = target.closest('[data-editable]');
+              if (!editable || editable !== target) return;
+              const fieldKey = editable.getAttribute('data-editable');
+              if (!fieldKey) return;
+              (editable as HTMLElement).contentEditable = 'false';
+              (editable as HTMLElement).classList.remove('pb-editing');
+              const newValue = editable.textContent ?? '';
+              if (newValue) {
+                onInlineFieldChange(child.id, parentSectionId, slotKey, fieldKey, newValue);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (isPreviewMode || !onInlineFieldChange) return;
+              const target = e.target as HTMLElement;
+              if (target.getAttribute('data-editable') && target.contentEditable === 'true') {
+                if (e.key === 'Escape') {
+                  target.blur();
+                }
+              }
             }}
             dangerouslySetInnerHTML={{ __html: html }}
           />

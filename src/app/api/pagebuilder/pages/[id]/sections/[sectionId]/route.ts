@@ -28,6 +28,10 @@ function toInstance(row: {
   templateId: string | null;
   fieldValues: unknown;
   customHtml: string | null;
+  embeddedPageId: string | null;
+  children?: unknown;
+  styleValues?: unknown;
+  componentTree?: unknown;
 }): PageSectionInstance {
   return {
     id: row.id,
@@ -36,6 +40,10 @@ function toInstance(row: {
     templateId: row.templateId ?? undefined,
     fieldValues: (row.fieldValues as Record<string, string>) ?? undefined,
     customHtml: row.customHtml ?? undefined,
+    embeddedPageId: row.embeddedPageId ?? undefined,
+    children: (row.children as Record<string, PageSectionInstance[]>) ?? undefined,
+    styleValues: (row.styleValues as Record<string, string> | undefined) ?? undefined,
+    componentTree: row.componentTree ?? undefined,
   };
 }
 
@@ -52,13 +60,14 @@ async function resolveSection(pageId: string, sectionId: string, session: { orga
 
 export async function PATCH(
   req: NextRequest,
-  { params }: { params: { id: string; sectionId: string } }
+  { params }: { params: Promise<{ id: string; sectionId: string }> }
 ) {
+  const { id, sectionId } = await params;
   const session = await getAuthFromRequest(req);
   if (!session) return unauthorizedResponse();
   if (!hasPermission(session, 'settings:write')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const existing = await resolveSection(params.id, params.sectionId, session);
+  const existing = await resolveSection(id, sectionId, session);
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
   let body: any;
@@ -73,21 +82,22 @@ export async function PATCH(
   if (body.fieldValues !== undefined) data.fieldValues = body.fieldValues;
   if (body.componentTree !== undefined) data.componentTree = sanitizeComponentTree(body.componentTree as ComponentNode);
 
-  const updated = await prisma.pageSection.update({ where: { id: params.sectionId }, data });
+  const updated = await prisma.pageSection.update({ where: { id: sectionId }, data });
   return NextResponse.json({ section: toInstance(updated) });
 }
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string; sectionId: string } }
+  { params }: { params: Promise<{ id: string; sectionId: string }> }
 ) {
+  const { id, sectionId } = await params;
   const session = await getAuthFromRequest(req);
   if (!session) return unauthorizedResponse();
   if (!hasPermission(session, 'settings:write')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
 
-  const existing = await resolveSection(params.id, params.sectionId, session);
+  const existing = await resolveSection(id, sectionId, session);
   if (!existing) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-  await prisma.pageSection.delete({ where: { id: params.sectionId } });
+  await prisma.pageSection.delete({ where: { id: sectionId } });
   return NextResponse.json({ success: true });
 }
