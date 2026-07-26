@@ -4,12 +4,13 @@ import { getAuthFromRequest } from '@/lib/auth';
 import { cookies } from 'next/headers';
 
 interface Props {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }
 
 export default async function EditPage({ params }: Props) {
+  const { id } = await params;
   // Note: auth/permission checks are primarily enforced in API routes; this server page fetches page data
-  const page = await prisma.merchantPage.findUnique({ where: { id: params.id } });
+  const page = await prisma.merchantPage.findUnique({ where: { id } });
   if (!page) return <div className="p-6">Page not found</div>;
 
   // Serialize minimal fields for client component
@@ -23,11 +24,12 @@ export default async function EditPage({ params }: Props) {
     isPublished: page.isPublished,
     status: page.status,
     isCore: page.isCore,
+    themeId: page.themeId ?? null,
   };
 
   return (
     <div className="p-6">
-      <PageEditor page={clientPage} onBack={() => { /* noop - client handles */ }} onSaved={() => {}} />
+      <PageEditor page={clientPage} />
     </div>
   );
 }

@@ -30,6 +30,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     if (body.css !== undefined) updateData.css = body.css;
     if (body.name !== undefined) updateData.name = body.name;
     if (body.slug !== undefined) updateData.slug = body.slug;
+    if (body.themeId !== undefined) updateData.themeId = body.themeId;
 
     // Handle publish/unpublish
     if (body.isPublished !== undefined) {

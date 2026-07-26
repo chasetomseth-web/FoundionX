@@ -28,7 +28,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   try {
     const body = await req.json();
-    const allowed = ['html', 'css', 'js', 'name', 'slug', 'seoTitle', 'seoDesc', 'isPublished', 'visibility'];
+    const allowed = ['html', 'css', 'js', 'name', 'slug', 'seoTitle', 'seoDesc', 'isPublished', 'visibility', 'themeId'];
     const data: Record<string, any> = {};
     for (const k of allowed) if (k in body) data[k] = body[k];
 

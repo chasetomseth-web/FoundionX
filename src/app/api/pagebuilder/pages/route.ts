@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getAuthFromRequest, unauthorizedResponse, hasPermission } from '@/lib/auth';
-import { ensureCorePages, ensureCoreTemplatesAndAssets } from '@/lib/storefront-seed';
+import { ensureCorePages, ensureCoreTemplatesAndAssets, ensureStarterThemes } from '@/lib/storefront-seed';
 
 export const runtime = 'nodejs';
 export async function GET(req: NextRequest) {
@@ -16,6 +16,7 @@ export async function GET(req: NextRequest) {
   try {
     await ensureCorePages(store.id);
     await ensureCoreTemplatesAndAssets(store.id);
+    await ensureStarterThemes();
   } catch (e) {
     console.error("[PAGEBUILDER] Seed error:", e);
   }
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
   const pages = await prisma.merchantPage.findMany({
     where: { storeId: store.id },
     orderBy: [{ isCore: 'desc' }, { createdAt: 'asc' }],
+    include: { theme: true },
   });
 
   return NextResponse.json({ pages });

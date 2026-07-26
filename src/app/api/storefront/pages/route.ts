@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
   const pages = await prisma.merchantPage.findMany({
     where: { storeId: store.id },
     orderBy: [{ isCore: 'desc' }, { createdAt: 'asc' }],
+    include: { theme: true },
   });
 
   return NextResponse.json({ pages });

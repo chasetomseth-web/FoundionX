@@ -151,3 +151,62 @@ export async function ensureCoreTemplatesAndAssets(storeId: string) {
 
   return true;
 }
+
+// ============================================================
+// THEME TOKENS
+// ============================================================
+
+const STARTER_THEMES = [
+  {
+    name: 'Default',
+    tokens: {
+      '--pb-color-primary': '#6366F1',
+      '--pb-color-bg': '#FFFFFF',
+      '--pb-color-text': '#0F172A',
+      '--pb-font-heading': "'Plus Jakarta Sans', sans-serif",
+      '--pb-font-body': "'Plus Jakarta Sans', sans-serif",
+      '--pb-radius': '0.5rem',
+      '--pb-space-unit': '4px',
+    },
+  },
+  {
+    name: 'Dark',
+    tokens: {
+      '--pb-color-primary': '#818CF8',
+      '--pb-color-bg': '#0F172A',
+      '--pb-color-text': '#F8FAFC',
+      '--pb-font-heading': "'Plus Jakarta Sans', sans-serif",
+      '--pb-font-body': "'Plus Jakarta Sans', sans-serif",
+      '--pb-radius': '0.5rem',
+      '--pb-space-unit': '4px',
+    },
+  },
+  {
+    name: 'Bold',
+    tokens: {
+      '--pb-color-primary': '#DC2626',
+      '--pb-color-bg': '#FFFFFF',
+      '--pb-color-text': '#111827',
+      '--pb-font-heading': "'Plus Jakarta Sans', sans-serif",
+      '--pb-font-body': "'Plus Jakarta Sans', sans-serif",
+      '--pb-radius': '0.75rem',
+      '--pb-space-unit': '4px',
+    },
+  },
+];
+
+/**
+ * Ensures the 3 starter themes exist.
+ * Uses upsert by name so re-running is idempotent.
+ */
+export async function ensureStarterThemes() {
+  await Promise.all(
+    STARTER_THEMES.map((t) =>
+      prisma.theme.upsert({
+        where: { name: t.name },
+        update: { tokens: t.tokens },
+        create: { name: t.name, tokens: t.tokens, isActive: t.name === 'Default' },
+      })
+    )
+  );
+}
