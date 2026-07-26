@@ -12,13 +12,11 @@ import { ComponentTreeRenderer } from '@/app/pagebuilder/pagebuilder-blocks/comp
 import type { ComponentNode } from '@/app/pagebuilder/pagebuilder-blocks/component-tree/types';
 import { useDroppable } from '@dnd-kit/core';
 
-function GapZone({ id, activeDragType, isLast = false }: { id: string; activeDragType: string | null; isLast?: boolean }) {
+function GapZone({ id, activeDragType }: { id: string; activeDragType: string | null }) {
   const { setNodeRef, isOver } = useDroppable({ id });
   const isBlockInsert = activeDragType === 'block-insert';
   const isDragActive = activeDragType !== null;
-  const baseHeight = isDragActive && isBlockInsert
-    ? (isLast ? 'h-48' : 'h-12')
-    : 'h-1';
+  const baseHeight = isDragActive && isBlockInsert ? 'h-12' : 'h-1';
   return (
     <div
       id={id}
@@ -156,7 +154,7 @@ export function InteractiveCanvas({
             }
             return items;
           })}
-          <GapZone id={`gap-after-${ordered[ordered.length - 1].id}`} activeDragType={activeDragType} isLast />
+          <GapZone id={`gap-after-${ordered[ordered.length - 1].id}`} activeDragType={activeDragType} />
         </>
       )}
     </div>

@@ -12,7 +12,7 @@ import { InteractiveCanvas, type SelectionPath } from '@/app/pagebuilder/pagebui
 import { prefetchPageSectionsMap, collectEmbeddedPageIds, createCycleSafeResolver } from '@/app/pagebuilder/pagebuilder-embed-resolver';
 import { renderSection, buildInstanceStyleCss } from '@/app/pagebuilder/pagebuilder-blocks/render';
 import { updateNodeStyles, getNodeEffectiveStyles, findNodeById } from '@/app/pagebuilder/pagebuilder-blocks/component-tree/tree-utils';
-import { DndContext, closestCenter, pointerWithin, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
+import { DndContext, closestCenter, PointerSensor, useSensor, useSensors, type DragEndEvent, DragOverlay } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy, arrayMove } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import PagebuilderRuntime from '@/app/pagebuilder/pagebuilder-blocks/components/PagebuilderRuntime';
@@ -936,6 +936,15 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
 
   const [activeDragType, setActiveDragType] = useState<string | null>(null);
   const activeDragTypeRef = useRef<string | null>(null);
+  const pointerYRef = useRef<number>(0);
+
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      pointerYRef.current = e.clientY;
+    };
+    document.addEventListener('pointermove', onPointerMove);
+    return () => document.removeEventListener('pointermove', onPointerMove);
+  }, []);
 
   function handleDragStart(event: any) {
     const type = event.active.data.current?.type;
@@ -947,8 +956,6 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
     activeDragTypeRef.current = null;
     setActiveDragType(null);
     const { active, over } = event;
-    console.log('[DEBUG dragEnd] active.id=', active.id, 'over.id=', over ? over.id : 'null', 'type=', active.data.current?.type);
-    try { localStorage.setItem('__lastDragEnd', JSON.stringify({ activeId: active.id, overId: over ? over.id : null, type: active.data.current?.type, time: Date.now() })); } catch {}
     if (!over || active.id === over.id) {
       return;
     }
@@ -961,12 +968,46 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
         reorderSections(oldIndex, newIndex);
       }
     } else if (type === 'block-insert') {
-      const blockId = active.data.current?.blockId;
-      if (!blockId || !over.id) {
+      const blockId = event.active.data.current?.blockId;
+      if (!blockId) {
         setActiveDragType(null);
         return;
       }
-      insertBlockAtGap(blockId, over.id as string);
+
+      const pointerY = pointerYRef.current;
+      const ordered = [...sections].sort((a, b) => a.order - b.order);
+      const sectionEls = Array.from(document.querySelectorAll('.min-h-full > .pagebuilder-section'));
+
+      let bestGapId: string | null = null;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < ordered.length; i++) {
+        const section = ordered[i];
+        const el = sectionEls[i];
+        if (!el) continue;
+
+        const rect = el.getBoundingClientRect();
+
+        const afterGapId = `gap-after-${section.id}`;
+        const afterDist = Math.abs(pointerY - (rect.bottom + 12));
+        if (afterDist < bestDist) {
+          bestDist = afterDist;
+          bestGapId = afterGapId;
+        }
+
+        const beforeGapId = `gap-before-${section.id}`;
+        const beforeDist = Math.abs(pointerY - (rect.top - 12));
+        if (beforeDist < bestDist) {
+          bestDist = beforeDist;
+          bestGapId = beforeGapId;
+        }
+      }
+
+      if (!bestGapId) {
+        bestGapId = `gap-after-${ordered[ordered.length - 1].id}`;
+      }
+
+      insertBlockAtGap(blockId, bestGapId);
     }
 
     setActiveDragType(null);
@@ -974,8 +1015,6 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
 
   async function insertBlockAtGap(blockId: string, gapId: string) {
     const ordered = [...sections].sort((a, b) => a.order - b.order);
-    console.log('[IBG] blockId=', blockId, 'gapId=', gapId, 'sections=', ordered.map((s: any) => s.id));
-    try { localStorage.setItem('__lastInsertBlock', JSON.stringify({ blockId, gapId, time: Date.now() })); } catch {}
 
     let insertIndex: number;
     if (gapId === 'gap-only') {
@@ -1036,18 +1075,6 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
   }
 
   const collisionDetection = useCallback((args: any) => {
-    if (activeDragTypeRef.current === 'block-insert') {
-      const rectEntries = Array.from(args.droppableRects.entries()).map(([id, rect]) => ({ id, rect }));
-      const logPayload = {
-        pointer: args.pointerCoordinates,
-        rects: rectEntries,
-        type: activeDragTypeRef.current,
-        time: Date.now(),
-      };
-      console.log('[pointerWithin]', JSON.stringify(logPayload));
-      try { localStorage.setItem('__lastPointerWithin', JSON.stringify(logPayload)); } catch {}
-      return pointerWithin(args);
-    }
     return closestCenter(args);
   }, []);
 
@@ -1126,7 +1153,7 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
         )}
 
         {/* Editor Body — three-column layout (or single-column in preview) */}
-         <DndContext sensors={sensors} collisionDetection={collisionDetection} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+         <DndContext sensors={sensors} collisionDetection={collisionDetection} autoScroll={activeDragType !== 'block-insert'} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
        <div className="flex-1 flex min-h-0">
          {/* LEFT: Section list — hidden in preview mode */}
          {!isPreviewMode && (
