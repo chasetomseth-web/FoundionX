@@ -1125,15 +1125,6 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
 
   const [activeDragType, setActiveDragType] = useState<string | null>(null);
   const activeDragTypeRef = useRef<string | null>(null);
-  const pointerYRef = useRef<number>(0);
-
-  useEffect(() => {
-    const onPointerMove = (e: PointerEvent) => {
-      pointerYRef.current = e.clientY;
-    };
-    document.addEventListener('pointermove', onPointerMove);
-    return () => document.removeEventListener('pointermove', onPointerMove);
-  }, []);
 
   function handleDragStart(event: any) {
     const type = event.active.data.current?.type;
@@ -1163,40 +1154,9 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
         return;
       }
 
-      const pointerY = pointerYRef.current;
-      const ordered = [...sections].sort((a, b) => a.order - b.order);
-      const sectionEls = Array.from(document.querySelectorAll('.min-h-full > .pagebuilder-section'));
-
-      let bestGapId: string | null = null;
-      let bestDist = Infinity;
-
-      for (let i = 0; i < ordered.length; i++) {
-        const section = ordered[i];
-        const el = sectionEls[i];
-        if (!el) continue;
-
-        const rect = el.getBoundingClientRect();
-
-        const afterGapId = `gap-after-${section.id}`;
-        const afterDist = Math.abs(pointerY - (rect.bottom + 12));
-        if (afterDist < bestDist) {
-          bestDist = afterDist;
-          bestGapId = afterGapId;
-        }
-
-        const beforeGapId = `gap-before-${section.id}`;
-        const beforeDist = Math.abs(pointerY - (rect.top - 12));
-        if (beforeDist < bestDist) {
-          bestDist = beforeDist;
-          bestGapId = beforeGapId;
-        }
+      if (over) {
+        insertBlockAtGap(blockId, over.id as string);
       }
-
-      if (!bestGapId) {
-        bestGapId = `gap-after-${ordered[ordered.length - 1].id}`;
-      }
-
-      insertBlockAtGap(blockId, bestGapId);
     }
 
     setActiveDragType(null);
@@ -1270,66 +1230,86 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-background">
       {/* Header */}
-      <div className="shrink-0 bg-card border-b border-border px-4 py-3 flex items-center gap-4">
-        <button onClick={handleBack} className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors">
-          <ArrowLeft size={14} />
-          Back
+      <div className="shrink-0 h-11 bg-card border-b border-border px-2 flex items-center gap-1">
+        <button onClick={handleBack} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors" title="Back">
+          <ArrowLeft size={16} />
         </button>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-600 text-foreground truncate">{page.name}</p>
-          <p className="text-[10px] text-muted-foreground">{page.slug} · {page.type}</p>
+        <div className="h-4 w-px bg-border mx-1" />
+        <div className="min-w-0 flex-1 px-1">
+          <p className="text-xs font-600 text-foreground truncate leading-tight">{page.name}</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-0.5">
           {saving && (
-            <span className="text-[10px] text-primary flex items-center gap-1">
+            <span className="text-[10px] text-primary flex items-center gap-1 px-1">
               <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
-              Saving...
+              Saving
             </span>
           )}
-          <div className="flex items-center gap-1.5">
-            <Palette size={12} className="text-muted-foreground" />
-            <select
-              value={page.themeId ?? ''}
-              onChange={async (e) => {
-                const newThemeId = e.target.value || null;
-                try {
-                  const res = await fetch(`/api/pagebuilder/pages/${page.id}`, {
-                    method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ themeId: newThemeId }),
-                  });
-                  if (!res.ok) throw new Error('Failed to update theme');
-                   handleSaved();
-                } catch {
-                  toast.error('Failed to save theme');
-                }
-              }}
-              className="text-xs border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+          <div className="flex items-center gap-0.5 bg-muted rounded-lg p-0.5">
+            <button
+              onClick={() => setViewport('desktop')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewport === 'desktop'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              title="Desktop"
             >
-              <option value="">Default (no theme)</option>
-              {themes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
+              <Monitor size={14} />
+            </button>
+            <button
+              onClick={() => setViewport('tablet')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewport === 'tablet'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              title="Tablet"
+            >
+              <Tablet size={14} />
+            </button>
+            <button
+              onClick={() => setViewport('mobile')}
+              className={`p-1.5 rounded-md transition-colors ${
+                viewport === 'mobile'
+                  ? 'bg-background text-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+              title="Mobile"
+            >
+              <Smartphone size={14} />
+            </button>
           </div>
+          <div className="w-px h-4 bg-border mx-1" />
           <button
-            onClick={() => { setPickerTab('blocks'); setShowPicker(true); }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-500 bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+            onClick={() => setIsPreviewMode(!isPreviewMode)}
+            className={`p-1.5 rounded-md transition-colors ${
+              isPreviewMode
+                ? 'bg-indigo-100 text-indigo-700'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+            title={isPreviewMode ? 'Exit preview' : 'Preview'}
           >
-            <Plus size={12} /> Insert Block
+            {isPreviewMode ? <EyeOff size={14} /> : <Eye size={14} />}
           </button>
+          <div className="w-px h-4 bg-border mx-1" />
           <button
             onClick={() => handlePublish(!page.isPublished)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-500 transition-colors ${
+            className={`p-1.5 rounded-lg transition-colors ${
               page.isPublished
-                ? 'bg-success-bg text-success border border-success/20 hover:bg-success/20'
-                : 'bg-primary text-primary-foreground hover:bg-primary/90'
+                ? 'text-success bg-success/10 hover:bg-success/20'
+                : 'text-primary bg-primary/10 hover:bg-primary/20'
             }`}
+            title={page.isPublished ? 'Published' : 'Publish'}
           >
-            <Check size={12} />
-            {page.isPublished ? 'Published' : 'Publish'}
+            <Check size={14} />
+          </button>
+          <button
+            onClick={() => { setPickerTab('blocks'); setShowPicker(true); }}
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            title="Insert Block"
+          >
+            <Plus size={16} />
           </button>
         </div>
       </div>
