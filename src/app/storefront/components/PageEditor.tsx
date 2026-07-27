@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { ArrowLeft, Check, Plus, Trash2, X, Code, Eye, Palette, Monitor, Tablet, Smartphone, EyeOff, GripVertical } from 'lucide-react';
+import { ArrowLeft, Check, Plus, Trash2, X, Code, Eye, Palette, Monitor, Tablet, Smartphone, EyeOff, GripVertical, Layers, LayoutGrid, Settings } from 'lucide-react';
 import { toast } from 'sonner';
 import { BlockPicker } from '@/app/pagebuilder/pagebuilder-blocks/components/BlockPicker';
 import { CustomHtmlEditor } from '@/app/pagebuilder/pagebuilder-blocks/components/CustomHtmlEditor';
@@ -79,6 +79,7 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
   const [styleTab, setStyleTab] = useState<'content' | 'style' | 'code'>('content');
   const [viewport, setViewport] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
   const [isPreviewMode, setIsPreviewMode] = useState(false);
+  const [railPanel, setRailPanel] = useState<string | null>('layers');
 
   // ── Theme state ────────────────────────────────────────────────────
   const [themes, setThemes] = useState<Theme[]>([]);
@@ -1321,45 +1322,173 @@ export default function PageEditor({ page, onBack, onSaved }: PageEditorProps) {
          </div>
         )}
 
-        {/* Editor Body — three-column layout (or single-column in preview) */}
-         <DndContext sensors={sensors} collisionDetection={collisionDetection} autoScroll={activeDragType !== 'block-insert'} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-       <div className="flex-1 flex min-h-0">
-         {/* LEFT: Section list — hidden in preview mode */}
-         {!isPreviewMode && (
-           <div className="w-64 shrink-0 flex flex-col border-r border-border bg-muted/30">
-           <div className="px-4 py-3 border-b border-border flex items-center gap-2">
-             <Code size={12} className="text-muted-foreground" />
-             <span className="text-xs font-500 text-foreground">Sections</span>
-             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{sections.length}</span>
-           </div>
-           <div className="flex-1 overflow-y-auto p-3 space-y-2">
-             <button
-               onClick={() => { setPickerTab('blocks'); setShowPicker(true); }}
-               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
-             >
-               <Plus size={12} /> Template Block
-             </button>
-             <button
-               onClick={() => setShowHtml(true)}
-               className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
-             >
-               <Code size={12} /> Custom HTML
-             </button>
+        {/* Editor Body */}
+        <DndContext sensors={sensors} collisionDetection={collisionDetection} autoScroll={activeDragType !== 'block-insert'} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+        <div className="flex-1 flex min-h-0">
+          {/* LEFT: Icon Rail */}
+          <div className="w-14 shrink-0 flex flex-col border-r border-slate-700 bg-slate-900">
+            <div className="px-2 py-3 flex items-center justify-center border-b border-slate-700">
+              <div className="w-8 h-8 rounded-lg bg-indigo-500 flex items-center justify-center">
+                <Code size={16} className="text-white" />
+              </div>
+            </div>
+            <div className="flex-1 flex flex-col items-center py-2 gap-1">
+              <button
+                onClick={() => setRailPanel(railPanel === 'layers' ? null : 'layers')}
+                className={`p-2 rounded-lg transition-colors ${
+                  railPanel === 'layers'
+                    ? 'text-white bg-slate-800'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+                title="Layers"
+              >
+                <Layers size={20} />
+              </button>
+              <button
+                onClick={() => { setRailPanel('elements'); setPickerTab('blocks'); setShowPicker(true); }}
+                className={`p-2 rounded-lg transition-colors ${
+                  railPanel === 'elements'
+                    ? 'text-white bg-slate-800'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+                title="Elements"
+              >
+                <LayoutGrid size={20} />
+              </button>
+              <button
+                onClick={() => setRailPanel(railPanel === 'theme' ? null : 'theme')}
+                className={`p-2 rounded-lg transition-colors ${
+                  railPanel === 'theme'
+                    ? 'text-white bg-slate-800'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+                title="Theme"
+              >
+                <Palette size={20} />
+              </button>
+            </div>
+            <div className="flex flex-col items-center py-2 gap-1 border-t border-slate-700">
+              <button
+                onClick={() => setRailPanel(railPanel === 'settings' ? null : 'settings')}
+                className={`p-2 rounded-lg transition-colors ${
+                  railPanel === 'settings'
+                    ? 'text-white bg-slate-800'
+                    : 'text-slate-400 hover:text-white hover:bg-slate-800'
+                }`}
+                title="Settings"
+              >
+                <Settings size={20} />
+              </button>
+            </div>
+          </div>
 
-             {loading ? (
-               <p className="text-xs text-muted-foreground text-center py-6">Loading sections…</p>
-             ) : sections.length === 0 ? (
-               <p className="text-xs text-muted-foreground text-center py-6">No sections yet.</p>
-             ) : (
-               <SortableContext items={sectionIds} strategy={verticalListSortingStrategy}>
-                 {sections.map((s) => (
-                   <SortableSectionItem key={s.id} section={s} />
-                 ))}
-               </SortableContext>
-             )}
-           </div>
-         </div>
-         )}
+          {/* LEFT: Rail-triggered panels */}
+          {railPanel === 'layers' && !isPreviewMode && (
+            <div className="w-64 shrink-0 flex flex-col border-r border-border bg-muted/30">
+              <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+                <Code size={12} className="text-muted-foreground" />
+                <span className="text-xs font-500 text-foreground">Sections</span>
+                <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">{sections.length}</span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                <button
+                  onClick={() => { setPickerTab('blocks'); setShowPicker(true); }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
+                >
+                  <Plus size={12} /> Template Block
+                </button>
+                <button
+                  onClick={() => setShowHtml(true)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
+                >
+                  <Code size={12} /> Custom HTML
+                </button>
+
+                {loading ? (
+                  <p className="text-xs text-muted-foreground text-center py-6">Loading sections…</p>
+                ) : sections.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-6">No sections yet.</p>
+                ) : (
+                  <SortableContext items={sectionIds} strategy={verticalListSortingStrategy}>
+                    {sections.map((s) => (
+                      <SortableSectionItem key={s.id} section={s} />
+                    ))}
+                  </SortableContext>
+                )}
+              </div>
+            </div>
+          )}
+
+          {railPanel === 'elements' && !isPreviewMode && (
+            <div className="w-64 shrink-0 flex flex-col border-r border-border bg-muted/30">
+              <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+                <LayoutGrid size={12} className="text-muted-foreground" />
+                <span className="text-xs font-500 text-foreground">Elements</span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                <button
+                  onClick={() => { setPickerTab('blocks'); setShowPicker(true); }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
+                >
+                  <Plus size={12} /> Template Block
+                </button>
+                <button
+                  onClick={() => setShowHtml(true)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-500 border border-dashed border-border rounded-lg hover:bg-background hover:border-primary/40 transition-colors text-muted-foreground"
+                >
+                  <Code size={12} /> Custom HTML
+                </button>
+              </div>
+            </div>
+          )}
+
+          {railPanel === 'theme' && !isPreviewMode && (
+            <div className="w-64 shrink-0 flex flex-col border-r border-border bg-muted/30">
+              <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+                <Palette size={12} className="text-muted-foreground" />
+                <span className="text-xs font-500 text-foreground">Theme</span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                <select
+                  value={page.themeId ?? ''}
+                  onChange={async (e) => {
+                    const newThemeId = e.target.value || null;
+                    try {
+                      const res = await fetch(`/api/pagebuilder/pages/${page.id}`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ themeId: newThemeId }),
+                      });
+                      if (!res.ok) throw new Error('Failed to update theme');
+                      handleSaved();
+                    } catch {
+                      toast.error('Failed to save theme');
+                    }
+                  }}
+                  className="w-full text-xs border border-border rounded-lg px-2 py-1.5 bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                >
+                  <option value="">Default (no theme)</option>
+                  {themes.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
+
+          {railPanel === 'settings' && !isPreviewMode && (
+            <div className="w-64 shrink-0 flex flex-col border-r border-border bg-muted/30">
+              <div className="px-4 py-3 border-b border-border flex items-center gap-2">
+                <Settings size={12} className="text-muted-foreground" />
+                <span className="text-xs font-500 text-foreground">Settings</span>
+              </div>
+              <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                <p className="text-xs text-muted-foreground">Settings panel coming soon.</p>
+              </div>
+            </div>
+          )}
 
          {/* CENTER: Live Canvas */}
          <div className="flex-1 flex flex-col min-w-0 bg-muted/50">
